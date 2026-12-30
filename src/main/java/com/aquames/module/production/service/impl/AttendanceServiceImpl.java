@@ -124,7 +124,7 @@ public class AttendanceServiceImpl implements AttendanceService {
                 if (attendanceMapper.countOpenByUnknownCard(cardNo) > 0) {
                     throw new BusinessException("该卡号已有未下岗的异常在岗记录");
                 }
-                LocalDateTime now = LocalDateTime.now();
+                LocalDateTime now = nowSeconds();
                 String operator = SecurityUtils.getCurrentUsername();
                 Attendance abnormal = new Attendance();
                 abnormal.setEmpId(null);
@@ -161,7 +161,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         if (!bound) {
             throw new BusinessException("员工「" + employee.getEmpName() + "」未绑定所选工位，不能上岗");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         String operator = SecurityUtils.getCurrentUsername();
         Attendance attendance = new Attendance();
         attendance.setEmpId(empId);
@@ -189,7 +189,7 @@ public class AttendanceServiceImpl implements AttendanceService {
         if (attendance.getStatus() == null || attendance.getStatus() != Constants.ATTENDANCE_ON) {
             throw new BusinessException("仅在岗状态的正常记录可办理下岗");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         LocalDateTime onTime = attendance.getOnTime();
         if (onTime == null || !now.isAfter(onTime)) {
             throw new BusinessException("下岗时间必须晚于上岗时间，请稍后再试");
@@ -202,6 +202,10 @@ public class AttendanceServiceImpl implements AttendanceService {
         if (affected != 1) {
             throw new BusinessException("上岗记录状态已变化，下岗失败");
         }
+    }
+
+    private static LocalDateTime nowSeconds() {
+        return LocalDateTime.now().withNano(0);
     }
 
     private static String trimToNull(String s) {

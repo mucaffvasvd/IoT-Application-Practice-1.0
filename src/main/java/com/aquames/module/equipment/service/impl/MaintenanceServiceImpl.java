@@ -196,7 +196,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             status = nextDate.isAfter(today) ? Constants.PLAN_STATUS_ENABLED : Constants.PLAN_STATUS_DUE;
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         String operator = SecurityUtils.getCurrentUsername();
         MaintenancePlan plan = new MaintenancePlan();
         plan.setPlanId(existing == null ? null : existing.getPlanId());
@@ -284,7 +284,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             throw new BusinessException("备注不能超过 500 个字符");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         String operator = SecurityUtils.getCurrentUsername();
         MaintenanceRecord record = new MaintenanceRecord();
         record.setPlanId(plan.getPlanId());
@@ -370,7 +370,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         if (remark != null && remark.length() > 500) {
             throw new BusinessException("备注不能超过 500 个字符");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         LocalDateTime reportTime = parseTime(dto.getReportTime(), now, "上报时间");
         if (reportTime.isAfter(now.plusMinutes(5))) {
             throw new BusinessException("上报时间不能晚于当前时间");
@@ -455,7 +455,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         if (dispatchBy == null) {
             throw new BusinessException("无法获取当前派工人账号，请重新登录");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         String operator = SecurityUtils.getCurrentUsername();
         if (fault.getReportTime() != null && now.isBefore(fault.getReportTime())) {
             throw new BusinessException("派工时间不能早于故障上报时间");
@@ -521,7 +521,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         if (!Integer.valueOf(Constants.FAULT_STATUS_DISPATCHED).equals(fault.getStatus())) {
             throw new BusinessException("故障单状态不是已派工，不能开工");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         if (order.getDispatchTime() != null && now.isBefore(order.getDispatchTime())) {
             throw new BusinessException("开工时间不能早于派工时间");
         }
@@ -603,7 +603,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 throw new BusinessException("备注不能超过 500 个字符");
             }
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         if (order.getStartTime() != null && now.isBefore(order.getStartTime())) {
             throw new BusinessException("完工时间不能早于开工时间");
         }
@@ -637,7 +637,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         if (active == null || !Integer.valueOf(Constants.REPAIR_STATUS_FINISHED).equals(active.getStatus())) {
             throw new BusinessException("未找到已完工的派工维修单，不能关闭故障单");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = nowSeconds();
         String operator = SecurityUtils.getCurrentUsername();
         repairMapper.updateClose(active.getRepairId(), operator, now);
         faultMapper.updateStatus(faultId, Constants.FAULT_STATUS_CLOSED, operator, now);
@@ -675,7 +675,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     /* ==================== 内部校验与工具 ==================== */
 
     private void syncDuePlans() {
-        planMapper.markDuePlans("system", LocalDateTime.now());
+        planMapper.markDuePlans("system", nowSeconds());
     }
 
     private boolean isDisabledOrScrapped(Integer status) {
@@ -841,6 +841,10 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             throw new BusinessException(label + "不能超过 " + maxLength + " 个字符");
         }
         return s;
+    }
+
+    private static LocalDateTime nowSeconds() {
+        return LocalDateTime.now().withNano(0);
     }
 
     private String trimToNull(String value) {
