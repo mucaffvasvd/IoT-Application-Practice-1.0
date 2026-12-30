@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.WorkOrderMaterialMapper">
+
+    <select id="selectByWoId" resultType="com.aquames.module.production.vo.WorkOrderMaterialVO">
+        SELECT wm.wom_id, wm.wo_id, wm.material_id, wm.required_qty, wm.allocated_qty, wm.shortage_qty,
+               wm.status, wm.create_by, wm.create_time, wm.update_by, wm.update_time,
+               m.material_code, m.material_name, m.spec AS material_spec, m.unit AS material_unit
+        FROM prod_wo_material wm
+        LEFT JOIN bas_material m ON m.material_id = wm.material_id
+        WHERE wm.wo_id = #{woId}
+        ORDER BY wm.wom_id ASC
+    </select>
+
+    <delete id="deleteByWoId">
+        DELETE FROM prod_wo_material WHERE wo_id = #{woId}
+    </delete>
+
+    <insert id="insertBatch">
+        INSERT INTO prod_wo_material
+        (wo_id, material_id, required_qty, allocated_qty, shortage_qty, status,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.woId}, #{item.materialId}, #{item.requiredQty}, #{item.allocatedQty}, #{item.shortageQty}, #{item.status},
+             #{item.createBy}, #{item.createTime}, #{item.updateBy}, #{item.updateTime})
+        </foreach>
+    </insert>
+
+    <update id="updatePreparedByWoId">
+        UPDATE prod_wo_material
+        SET allocated_qty = required_qty,
+            shortage_qty = 0,
+            status = 1,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_id = #{woId}
+    </update>
+</mapper>

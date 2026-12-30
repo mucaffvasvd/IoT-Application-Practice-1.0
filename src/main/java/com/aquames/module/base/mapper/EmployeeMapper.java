@@ -23,6 +23,10 @@ public interface EmployeeMapper {
 
     BasEmployee selectByEmpId(@Param("empId") Long empId);
 
+    BasEmployee selectByCardNo(@Param("cardNo") String cardNo);
+
+    List<BasEmployee> selectByStationId(@Param("stationId") Long stationId);
+
     List<BasEmployee> selectSimpleList();
 
     int countByEmpNo(@Param("empNo") String empNo, @Param("excludeId") Long excludeId);

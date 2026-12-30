@@ -5,6 +5,8 @@ import com.aquames.module.base.dto.BomQueryDTO;
 import com.aquames.module.base.dto.BomSaveDTO;
 import com.aquames.module.base.vo.BomVO;
 
+import java.util.List;
+
 /**
  * BOM 管理服务。
  */
@@ -13,6 +15,8 @@ public interface BomService {
     PageResult<BomVO> page(BomQueryDTO query);
 
     BomVO detail(Long bomId);
+
+    List<BomVO> options(Long productId, Integer status);
 
     void add(BomSaveDTO dto);
 

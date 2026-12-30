@@ -33,6 +33,11 @@
         FROM bas_material WHERE material_id = #{materialId}
     </select>
 
+    <select id="selectByCode" resultType="com.aquames.module.base.entity.BasMaterial">
+        SELECT <include refid="materialColumns"/>
+        FROM bas_material WHERE material_code = #{materialCode}
+    </select>
+
     <select id="selectOptions" resultType="com.aquames.module.base.entity.BasMaterial">
         SELECT material_id, material_code, material_name, material_type, spec, unit, status
         FROM bas_material

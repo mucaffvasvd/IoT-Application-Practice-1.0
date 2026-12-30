@@ -53,6 +53,21 @@
         FROM bas_employee WHERE emp_id = #{empId}
     </select>
 
+    <select id="selectByCardNo" resultType="com.aquames.module.base.entity.BasEmployee">
+        SELECT emp_id, emp_no, emp_name, gender, card_no, phone, post, org_id, station_id,
+               hire_date, status, create_by, create_time, update_by, update_time
+        FROM bas_employee WHERE card_no = #{cardNo}
+    </select>
+
+    <select id="selectByStationId" resultType="com.aquames.module.base.entity.BasEmployee">
+        SELECT DISTINCT e.emp_id, e.emp_no, e.emp_name, e.post, e.org_id, e.station_id, e.status
+        FROM bas_employee e
+        LEFT JOIN bas_employee_station es ON es.emp_id = e.emp_id
+        WHERE e.status = 0
+          AND (e.station_id = #{stationId} OR es.station_id = #{stationId})
+        ORDER BY e.emp_no ASC
+    </select>
+
     <select id="selectSimpleList" resultType="com.aquames.module.base.entity.BasEmployee">
         SELECT emp_id, emp_no, emp_name, post, org_id, station_id, status
         FROM bas_employee

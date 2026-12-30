@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.ReportMapper">
+
+    <sql id="reportVoColumns">
+        r.report_id, r.wo_id, r.wo_process_id, r.process_id, r.emp_id, r.station_id,
+        r.total_pieces, r.good_pieces, r.defect_pieces, r.weight, r.pallet_count, r.work_hours,
+        r.report_time, r.source, r.remark, r.create_by, r.create_time, r.update_by, r.update_time,
+        w.wo_no, w.wo_status, m.material_name AS product_name,
+        p.process_code, p.process_name,
+        e.emp_no, e.emp_name,
+        st.org_code AS station_code, st.org_name AS station_name,
+        ROUND(r.good_pieces * 100.0 / NULLIF(r.total_pieces, 0), 2) AS yield_rate
+    </sql>
+
+    <sql id="reportJoins">
+        FROM prod_report r
+        JOIN prod_work_order w ON w.wo_id = r.wo_id
+        LEFT JOIN bas_material m ON m.material_id = w.product_id
+        LEFT JOIN prc_process p ON p.process_id = r.process_id
+        LEFT JOIN bas_employee e ON e.emp_id = r.emp_id
+        LEFT JOIN bas_organization st ON st.org_id = r.station_id
+    </sql>
+
+    <select id="selectReportList" parameterType="com.aquames.module.production.dto.ReportQueryDTO"
+            resultType="com.aquames.module.production.vo.ReportVO">
+        SELECT <include refid="reportVoColumns"/>
+        <include refid="reportJoins"/>
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND w.wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="processName != null and processName != ''">
+                AND p.process_name LIKE CONCAT('%', #{processName}, '%')
+            </if>
+            <if test="empName != null and empName != ''">
+                AND e.emp_name LIKE CONCAT('%', #{empName}, '%')
+            </if>
+            <if test="woId != null">
+                AND r.wo_id = #{woId}
+            </if>
+            <if test="source != null">
+                AND r.source = #{source}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(r.report_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(r.report_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY r.report_time DESC, r.report_id DESC
+    </select>
+
+    <select id="selectReportVoById" resultType="com.aquames.module.production.vo.ReportVO">
+        SELECT <include refid="reportVoColumns"/>
+        <include refid="reportJoins"/>
+        WHERE r.report_id = #{reportId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.production.entity.ProductionReport">
+        SELECT report_id, wo_id, wo_process_id, process_id, emp_id, station_id,
+               total_pieces, good_pieces, defect_pieces, weight, pallet_count, work_hours,
+               report_time, source, remark, create_by, create_time, update_by, update_time
+        FROM prod_report WHERE report_id = #{reportId}
+    </select>
+
+    <select id="sumByWoProcessId" resultType="com.aquames.module.production.vo.ReportSumVO">
+        SELECT COALESCE(SUM(total_pieces), 0) AS finish_qty,
+               COALESCE(SUM(good_pieces), 0) AS good_qty,
+               COALESCE(SUM(defect_pieces), 0) AS defect_qty
+        FROM prod_report
+        WHERE wo_process_id = #{woProcessId}
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.production.entity.ProductionReport"
+            useGeneratedKeys="true" keyProperty="reportId">
+        INSERT INTO prod_report
+        (wo_id, wo_process_id, process_id, emp_id, station_id, total_pieces, good_pieces, defect_pieces,
+         weight, pallet_count, work_hours, report_time, source, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{woId}, #{woProcessId}, #{processId}, #{empId}, #{stationId}, #{totalPieces}, #{goodPieces}, #{defectPieces},
+         #{weight,jdbcType=DECIMAL}, #{palletCount,jdbcType=INTEGER}, #{workHours,jdbcType=DECIMAL}, #{reportTime}, #{source}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM prod_report WHERE report_id = #{reportId}
+    </delete>
+</mapper>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('派工任务')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-person-workspace me-1 text-primary"></i>派工任务</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-dispatch" th:if="${loginUser.hasPerm('prod:dispatch:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增派工
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-woNo">工单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-woNo" placeholder="工单号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-processName">工序</label>
+                            <input type="text" class="form-control form-control-sm" id="q-processName" placeholder="工序名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-empName">员工</label>
+                            <input type="text" class="form-control form-control-sm" id="q-empName" placeholder="员工姓名">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">派工状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-lg-end align-self-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>工单号</th>
+                            <th>产品</th>
+                            <th>工序</th>
+                            <th>工位</th>
+                            <th>员工</th>
+                            <th>派工数量</th>
+                            <th>工序进度</th>
+                            <th>派工时间</th>
+                            <th>派工人</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="dispatch-tbody">
+                        <tr><td colspan="12" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="dispatch-total"></div>
+                    <nav id="dispatch-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 派工新增/修改弹窗 -->
+<div class="modal fade aq-modal" id="dispatch-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dispatch-modal-title">新增派工任务</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="dispatch-form" onsubmit="return false;">
+                    <input type="hidden" id="dispatch-dispatchId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="dispatch-woId">工单</label>
+                            <select class="form-select" id="dispatch-woId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="dispatch-woProcessId">工单工序</label>
+                            <select class="form-select" id="dispatch-woProcessId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="dispatch-stationId">工位</label>
+                            <select class="form-select" id="dispatch-stationId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="dispatch-empId">员工</label>
+                            <select class="form-select" id="dispatch-empId"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="dispatch-planQty">派工数量</label>
+                            <input type="number" class="form-control" id="dispatch-planQty" min="0.0001" step="0.0001">
+                        </div>
+                        <div class="col-md-4" id="dispatch-status-wrap">
+                            <label class="form-label aq-form-label" for="dispatch-status">派工状态</label>
+                            <select class="form-select" id="dispatch-status"></select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="dispatch-remark">备注</label>
+                            <textarea class="form-control" id="dispatch-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>工位须属于该工序配置的启用工站，员工须已绑定所选工位。首次把派工置为“进行中/已完成”时，工单与工序自动进入生产中。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-dispatch"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('prod:dispatch:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('prod:dispatch:edit')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/production/dispatch.js}"></script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.DispatchMapper">
+
+    <sql id="dispatchVoColumns">
+        d.dispatch_id, d.wo_process_id, d.station_id, d.emp_id, d.plan_qty, d.dispatch_time,
+        d.dispatcher_id, d.status, d.remark, d.create_by, d.create_time, d.update_by, d.update_time,
+        wp.wo_id, wp.process_id, wp.seq_no,
+        wp.plan_qty AS wop_plan_qty, wp.finish_qty AS wop_finish_qty, wp.status AS wop_status,
+        w.wo_no, m.material_name AS product_name,
+        p.process_code, p.process_name,
+        st.org_code AS station_code, st.org_name AS station_name,
+        e.emp_no, e.emp_name,
+        COALESCE(u.nick_name, u.user_name) AS dispatcher_name
+    </sql>
+
+    <sql id="dispatchJoins">
+        FROM prod_dispatch d
+        JOIN prod_wo_process wp ON wp.wop_id = d.wo_process_id
+        JOIN prod_work_order w ON w.wo_id = wp.wo_id
+        LEFT JOIN bas_material m ON m.material_id = w.product_id
+        LEFT JOIN prc_process p ON p.process_id = wp.process_id
+        LEFT JOIN bas_organization st ON st.org_id = d.station_id
+        LEFT JOIN bas_employee e ON e.emp_id = d.emp_id
+        LEFT JOIN sys_user u ON u.user_id = d.dispatcher_id
+    </sql>
+
+    <select id="selectDispatchList" parameterType="com.aquames.module.production.dto.DispatchQueryDTO"
+            resultType="com.aquames.module.production.vo.DispatchVO">
+        SELECT <include refid="dispatchVoColumns"/>
+        <include refid="dispatchJoins"/>
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND w.wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="processName != null and processName != ''">
+                AND p.process_name LIKE CONCAT('%', #{processName}, '%')
+            </if>
+            <if test="empName != null and empName != ''">
+                AND e.emp_name LIKE CONCAT('%', #{empName}, '%')
+            </if>
+            <if test="status != null">
+                AND d.status = #{status}
+            </if>
+            <if test="woId != null">
+                AND wp.wo_id = #{woId}
+            </if>
+        </where>
+        ORDER BY d.dispatch_id DESC
+    </select>
+
+    <select id="selectDispatchVoById" resultType="com.aquames.module.production.vo.DispatchVO">
+        SELECT <include refid="dispatchVoColumns"/>
+        <include refid="dispatchJoins"/>
+        WHERE d.dispatch_id = #{dispatchId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.production.entity.Dispatch">
+        SELECT dispatch_id, wo_process_id, station_id, emp_id, plan_qty, dispatch_time,
+               dispatcher_id, status, remark, create_by, create_time, update_by, update_time
+        FROM prod_dispatch WHERE dispatch_id = #{dispatchId}
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.production.entity.Dispatch"
+            useGeneratedKeys="true" keyProperty="dispatchId">
+        INSERT INTO prod_dispatch
+        (wo_process_id, station_id, emp_id, plan_qty, dispatch_time, dispatcher_id, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{woProcessId}, #{stationId}, #{empId}, #{planQty}, #{dispatchTime}, #{dispatcherId}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.production.entity.Dispatch">
+        UPDATE prod_dispatch
+        SET wo_process_id = #{woProcessId},
+            station_id = #{stationId},
+            emp_id = #{empId},
+            plan_qty = #{planQty},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE dispatch_id = #{dispatchId}
+    </update>
+
+    <select id="sumActivePlanQty" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(plan_qty), 0)
+        FROM prod_dispatch
+        WHERE wo_process_id = #{wopId}
+          AND status != 3
+        <if test="excludeDispatchId != null">
+            AND dispatch_id != #{excludeDispatchId}
+        </if>
+    </select>
+
+    <update id="markRunningByWopId">
+        UPDATE prod_dispatch
+        SET status = 1,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_process_id = #{wopId} AND status = 0
+    </update>
+
+    <update id="completeByWopId">
+        UPDATE prod_dispatch
+        SET status = 2,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_process_id = #{wopId} AND status IN (0, 1)
+    </update>
+
+    <update id="reopenCompletedByWopId">
+        UPDATE prod_dispatch
+        SET status = 1,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_process_id = #{wopId} AND status = 2
+    </update>
+</mapper>

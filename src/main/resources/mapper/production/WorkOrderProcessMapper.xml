@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.WorkOrderProcessMapper">
+
+    <sql id="processVoColumns">
+        wp.wop_id, wp.wo_id, wp.process_id, wp.seq_no, wp.plan_qty, wp.finish_qty, wp.good_qty,
+        wp.defect_qty, wp.status, wp.start_time, wp.end_time,
+        wp.create_by, wp.create_time, wp.update_by, wp.update_time,
+        p.process_code, p.process_name, p.std_hours AS process_std_hours, p.is_qc AS process_is_qc
+    </sql>
+
+    <select id="selectByWoId" resultType="com.aquames.module.production.vo.WorkOrderProcessVO">
+        SELECT <include refid="processVoColumns"/>
+        FROM prod_wo_process wp
+        LEFT JOIN prc_process p ON p.process_id = wp.process_id
+        WHERE wp.wo_id = #{woId}
+        ORDER BY wp.seq_no ASC, wp.wop_id ASC
+    </select>
+
+    <select id="selectEntitiesByWoId" resultType="com.aquames.module.production.entity.WorkOrderProcess">
+        SELECT wop_id, wo_id, process_id, seq_no, plan_qty, finish_qty, good_qty, defect_qty,
+               status, start_time, end_time, create_by, create_time, update_by, update_time
+        FROM prod_wo_process
+        WHERE wo_id = #{woId}
+        ORDER BY seq_no ASC, wop_id ASC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.production.entity.WorkOrderProcess">
+        SELECT wop_id, wo_id, process_id, seq_no, plan_qty, finish_qty, good_qty, defect_qty,
+               status, start_time, end_time, create_by, create_time, update_by, update_time
+        FROM prod_wo_process WHERE wop_id = #{wopId}
+    </select>
+
+    <select id="selectFinalByWoId" resultType="com.aquames.module.production.entity.WorkOrderProcess">
+        SELECT wop_id, wo_id, process_id, seq_no, plan_qty, finish_qty, good_qty, defect_qty,
+               status, start_time, end_time, create_by, create_time, update_by, update_time
+        FROM prod_wo_process
+        WHERE wo_id = #{woId}
+        ORDER BY seq_no DESC, wop_id DESC
+        LIMIT 1
+    </select>
+
+    <select id="countByWoId" resultType="int">
+        SELECT COUNT(*) FROM prod_wo_process WHERE wo_id = #{woId}
+    </select>
+
+    <delete id="deleteByWoId">
+        DELETE FROM prod_wo_process WHERE wo_id = #{woId}
+    </delete>
+
+    <insert id="insertBatch">
+        INSERT INTO prod_wo_process
+        (wo_id, process_id, seq_no, plan_qty, finish_qty, good_qty, defect_qty, status,
+         start_time, end_time, create_by, create_time, update_by, update_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.woId}, #{item.processId}, #{item.seqNo}, #{item.planQty}, #{item.finishQty}, #{item.goodQty},
+             #{item.defectQty}, #{item.status}, #{item.startTime,jdbcType=TIMESTAMP}, #{item.endTime,jdbcType=TIMESTAMP},
+             #{item.createBy}, #{item.createTime}, #{item.updateBy}, #{item.updateTime})
+        </foreach>
+    </insert>
+
+    <!-- MySQL 单表 UPDATE 从左到右赋值：status/end_time 必须写在 finish_qty 之前，才能基于旧 finish_qty 判断完工 -->
+    <update id="updateReportAggregate">
+        UPDATE prod_wo_process
+        SET start_time = COALESCE(start_time, #{eventTime}),
+            status = CASE WHEN finish_qty + #{addFinish} &gt;= plan_qty THEN 2 ELSE 1 END,
+            end_time = CASE WHEN finish_qty + #{addFinish} &gt;= plan_qty THEN COALESCE(end_time, #{eventTime}) ELSE NULL END,
+            finish_qty = finish_qty + #{addFinish},
+            good_qty = good_qty + #{addGood},
+            defect_qty = defect_qty + #{addDefect},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wop_id = #{wopId}
+          AND status IN (0, 1)
+          AND finish_qty + #{addFinish} &lt;= plan_qty
+    </update>
+
+    <update id="updateAggregates">
+        UPDATE prod_wo_process
+        SET finish_qty = #{finishQty},
+            good_qty = #{goodQty},
+            defect_qty = #{defectQty},
+            status = #{status},
+            start_time = CASE WHEN #{status} = 0 THEN NULL ELSE start_time END,
+            end_time = #{endTime,jdbcType=TIMESTAMP},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wop_id = #{wopId}
+    </update>
+
+    <update id="updateStart">
+        UPDATE prod_wo_process
+        SET start_time = COALESCE(start_time, #{startTime}),
+            status = CASE WHEN status = 0 THEN 1 ELSE status END,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wop_id = #{wopId} AND status IN (0, 1)
+    </update>
+</mapper>

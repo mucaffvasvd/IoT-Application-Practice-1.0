@@ -238,6 +238,64 @@ public class InventoryServiceImpl implements InventoryService {
         return transactionMapper.selectTransactionExportList(query);
     }
 
+    @Override
+    public BigDecimal getAvailableQty(Long materialId) {
+        BigDecimal total = batchMapper.sumAvailable(materialId);
+        return total == null ? BigDecimal.ZERO : total;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void allocateFifo(Long materialId, String bizNo, BigDecimal requiredQty, String operatorName) {
+        if (requiredQty == null || requiredQty.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        String operator = trimToNull(operatorName) == null ? "system" : operatorName.trim();
+        Long operatorId = resolveOperatorId();
+        BigDecimal remaining = requiredQty;
+        List<InvBatch> batches = batchMapper.selectAvailableFifoForUpdate(materialId);
+        for (InvBatch batch : batches) {
+            if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                break;
+            }
+            BigDecimal available = batch.getQtyAvailable() == null ? BigDecimal.ZERO : batch.getQtyAvailable();
+            if (available.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            BigDecimal take = available.min(remaining);
+            int affected = batchMapper.deductAvailable(batch.getBatchId(), take, operator, now);
+            if (affected != 1) {
+                throw new BusinessException("库存批次「" + batch.getBatchNo() + "」可用数量已变化，请重试");
+            }
+            BigDecimal balance = available.subtract(take);
+            InvTransaction trans = new InvTransaction();
+            trans.setTransNo(nextTransNo(now.toLocalDate()));
+            trans.setBatchId(batch.getBatchId());
+            trans.setMaterialId(materialId);
+            trans.setBizType(Constants.BIZ_TYPE_OUT);
+            trans.setBizNo(bizNo);
+            trans.setQtyChange(take.negate());
+            trans.setQtyBalance(balance);
+            trans.setTransTime(now);
+            trans.setOperatorId(operatorId);
+            trans.setRemark("工单发布备料出库");
+            trans.setCreateBy(operator);
+            trans.setCreateTime(now);
+            trans.setUpdateBy(operator);
+            trans.setUpdateTime(now);
+            try {
+                transactionMapper.insert(trans);
+            } catch (DuplicateKeyException e) {
+                throw new BusinessException("流水号生成冲突，请重新提交");
+            }
+            remaining = remaining.subtract(take);
+        }
+        if (remaining.compareTo(BigDecimal.ZERO) > 0) {
+            throw new BusinessException("物料库存不足，FIFO 备料失败");
+        }
+    }
+
     private void normalizeTransactionQuery(TransactionQueryDTO query) {
         query.setTransNo(trimToNull(query.getTransNo()));
         query.setBizNo(trimToNull(query.getBizNo()));

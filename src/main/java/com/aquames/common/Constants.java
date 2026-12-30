@@ -96,6 +96,8 @@ public final class Constants {
     /** 物料状态：0 停用 / 1 启用 */
     public static final int MATERIAL_DISABLED = 0;
     public static final int MATERIAL_ENABLED = 1;
+    /** 物料类型：1 成品 / 2 半成品 / 3 原料 / 4 包材 */
+    public static final int MATERIAL_TYPE_FINISHED = 1;
     /** BOM 状态：0 草稿 / 1 启用 / 2 停用 */
     public static final int BOM_DRAFT = 0;
     public static final int BOM_ENABLED = 1;
@@ -121,4 +123,31 @@ public final class Constants {
     public static final int COLLECT_MODE_CARD = 1;
     public static final int COLLECT_MODE_WEIGHT = 2;
     public static final int COLLECT_MODE_COUNT = 3;
+
+    /* ---------------- 生产管理（prod_order / prod_work_order / prod_dispatch / prod_attendance / prod_report） ---------------- */
+    /** 订单来源：1 手工 / 2 CSV-JSON 导入 / 3 初始化 */
+    public static final int ORDER_SOURCE_MANUAL = 1;
+    public static final int ORDER_SOURCE_IMPORT = 2;
+    public static final int ORDER_SOURCE_INIT = 3;
+    /** 工单物料备料状态：0 待备料 / 1 已备料 / 2 缺料 */
+    public static final int WOM_STATUS_PENDING = 0;
+    public static final int WOM_STATUS_PREPARED = 1;
+    public static final int WOM_STATUS_SHORTAGE = 2;
+    /** 派工状态：0 待接单 / 1 进行中 / 2 已完成 / 3 已取消 */
+    public static final int DISPATCH_PENDING = 0;
+    public static final int DISPATCH_RUNNING = 1;
+    public static final int DISPATCH_DONE = 2;
+    public static final int DISPATCH_CANCELLED = 3;
+    /** 上岗记录状态：0 在岗 / 1 已下岗 / 2 异常 */
+    public static final int ATTENDANCE_ON = 0;
+    public static final int ATTENDANCE_OFF = 1;
+    public static final int ATTENDANCE_ABNORMAL = 2;
+    /** 上岗记录来源：1 刷卡 / 2 手工 / 3 采集 */
+    public static final int ATTENDANCE_SOURCE_CARD = 1;
+    public static final int ATTENDANCE_SOURCE_MANUAL = 2;
+    public static final int ATTENDANCE_SOURCE_COLLECT = 3;
+    /** 报工来源：1 手工 / 2 采集 / 3 补录 */
+    public static final int REPORT_SOURCE_MANUAL = 1;
+    public static final int REPORT_SOURCE_COLLECT = 2;
+    public static final int REPORT_SOURCE_BACKFILL = 3;
 }

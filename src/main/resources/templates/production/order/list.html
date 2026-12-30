@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('模拟订单')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-receipt me-1 text-primary"></i>模拟订单</h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-light border btn-sm" id="btn-import-order" th:if="${loginUser.hasPerm('prod:order:import')}">
+                        <i class="bi bi-upload me-1"></i>导入订单
+                    </button>
+                    <button class="btn btn-primary btn-sm" id="btn-add-order" th:if="${loginUser.hasPerm('prod:order:add')}">
+                        <i class="bi bi-plus-lg me-1"></i>新增订单
+                    </button>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orderNo">订单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-orderNo" placeholder="订单号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-productName">产品</label>
+                            <input type="text" class="form-control form-control-sm" id="q-productName" placeholder="产品名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-customerName">客户</label>
+                            <input type="text" class="form-control form-control-sm" id="q-customerName" placeholder="客户名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orderStatus">订单状态</label>
+                            <select class="form-select form-select-sm" id="q-orderStatus"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-source">来源</label>
+                            <select class="form-select form-select-sm" id="q-source"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-3 col-md-2 col-lg-1">
+                            <label class="form-label" for="q-startDate">交期起</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-3 col-md-2 col-lg-1">
+                            <label class="form-label" for="q-endDate">交期止</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>订单号</th>
+                            <th>产品</th>
+                            <th>数量</th>
+                            <th>交货日期</th>
+                            <th>客户</th>
+                            <th>来源</th>
+                            <th>状态</th>
+                            <th>关联工单</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="order-tbody">
+                        <tr><td colspan="10" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="order-total"></div>
+                    <nav id="order-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 订单新增/修改弹窗 -->
+<div class="modal fade aq-modal" id="order-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="order-modal-title">新增模拟订单</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="order-form" onsubmit="return false;">
+                    <input type="hidden" id="order-orderId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="order-orderNo">订单号</label>
+                            <input type="text" class="form-control" id="order-orderNo" maxlength="32" placeholder="如 PO2026123003">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="order-productId">产品（成品）</label>
+                            <select class="form-select" id="order-productId"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="order-qty">订单数量</label>
+                            <input type="number" class="form-control" id="order-qty" min="0.0001" step="0.0001" placeholder="如 300">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="order-deliveryDate">交货日期</label>
+                            <input type="date" class="form-control" id="order-deliveryDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="order-customerName">客户名称</label>
+                            <input type="text" class="form-control" id="order-customerName" maxlength="100" placeholder="选填">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="order-remark">备注</label>
+                            <textarea class="form-control" id="order-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>手工订单保存后为“待下工单”状态；仅待下工单且尚未生成工单的订单可修改或取消。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-order"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 订单导入弹窗 -->
+<div class="modal fade aq-modal" id="import-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">导入订单（CSV / JSON）</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2 small text-muted">
+                    CSV 表头支持：<code>订单号,成品编码,数量,交货日期,客户名称,备注</code>（或 <code>orderNo,productCode,qty,deliveryDate,customerName,remark</code>），日期格式 <code>yyyy-MM-dd</code>；
+                    JSON 为订单对象数组或 <code>{"orders":[...]}</code>。单次最多 500 条，遇到错误行会跳过并在下方列出原因。
+                </div>
+                <input type="file" class="form-control form-control-sm" id="import-file" accept=".csv,.json,text/csv,application/json">
+                <div class="mt-3 d-none" id="import-result-box">
+                    <div class="alert alert-light border small mb-2" id="import-result-summary"></div>
+                    <pre class="border rounded bg-light p-2 small mb-0" id="import-result-errors" style="max-height:220px;overflow:auto;"></pre>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-do-import"><i class="bi bi-upload me-1"></i>开始导入</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('prod:order:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('prod:order:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('prod:order:delete')}]]*/ false,
+        import: /*[[${loginUser.hasPerm('prod:order:import')}]]*/ false,
+        addWo: /*[[${loginUser.hasPerm('prod:wo:add')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/production/order.js}"></script>
+</body>
+</html>

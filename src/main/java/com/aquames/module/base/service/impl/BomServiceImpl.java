@@ -68,6 +68,11 @@ public class BomServiceImpl implements BomService {
     }
 
     @Override
+    public List<BomVO> options(Long productId, Integer status) {
+        return bomMapper.selectOptions(productId, status);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void add(BomSaveDTO dto) {
         String bomCode = dto.getBomCode().trim();

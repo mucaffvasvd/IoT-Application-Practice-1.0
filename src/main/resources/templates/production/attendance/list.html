@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('上岗记录')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-person-badge me-1 text-primary"></i>上岗记录</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-attendance" th:if="${loginUser.hasPerm('prod:attendance:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>上岗登记
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-keyword">员工 / 卡号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-keyword" placeholder="工号、姓名或卡号">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-stationId">工位</label>
+                            <select class="form-select form-select-sm" id="q-stationId"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">上岗状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-source">来源</label>
+                            <select class="form-select form-select-sm" id="q-source"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">上岗日期起</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">上岗日期止</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>员工</th>
+                            <th>卡号</th>
+                            <th>工位</th>
+                            <th>关联工单</th>
+                            <th>上岗时间</th>
+                            <th>下岗时间</th>
+                            <th>工时(h)</th>
+                            <th>来源</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="attendance-tbody">
+                        <tr><td colspan="11" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="attendance-total"></div>
+                    <nav id="attendance-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 上岗登记弹窗 -->
+<div class="modal fade aq-modal" id="attendance-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">上岗登记</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="attendance-form" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="att-cardNo">一卡通卡号</label>
+                            <input type="text" class="form-control" id="att-cardNo" maxlength="64" placeholder="刷卡或输入卡号（与员工至少填写一项）">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="att-empId">员工</label>
+                            <select class="form-select" id="att-empId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="att-stationId">工位</label>
+                            <select class="form-select" id="att-stationId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="att-woId">关联工单</label>
+                            <select class="form-select" id="att-woId"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="att-source">来源</label>
+                            <select class="form-select" id="att-source"></select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label aq-form-label" for="att-remark">备注</label>
+                            <input type="text" class="form-control" id="att-remark" maxlength="500" placeholder="选填">
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>卡号匹配到员工时按刷卡上岗；卡号无法匹配且未选择员工时，生成“异常”在岗记录等待补绑。同一员工同时只能有一条在岗记录。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-attendance"><i class="bi bi-check-lg me-1"></i>上岗登记</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('prod:attendance:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('prod:attendance:edit')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/production/attendance.js}"></script>
+</body>
+</html>

@@ -62,6 +62,37 @@
         WHERE batch_no LIKE CONCAT(#{prefix}, '%')
     </select>
 
+    <select id="selectAvailableFifoForUpdate" resultType="com.aquames.module.inventory.entity.InvBatch">
+        SELECT batch_id, batch_no, material_id, warehouse, qty_in, qty_available,
+               in_time, expiry_date, status, supplier, remark,
+               create_by, create_time, update_by, update_time
+        FROM inv_batch
+        WHERE material_id = #{materialId}
+          AND status = 1
+          AND qty_available &gt; 0
+          AND (expiry_date IS NULL OR expiry_date &gt;= CURDATE())
+        ORDER BY in_time ASC, batch_id ASC
+        FOR UPDATE
+    </select>
+
+    <select id="sumAvailable" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(qty_available), 0)
+        FROM inv_batch
+        WHERE material_id = #{materialId}
+          AND status = 1
+          AND qty_available &gt; 0
+          AND (expiry_date IS NULL OR expiry_date &gt;= CURDATE())
+    </select>
+
+    <update id="deductAvailable">
+        UPDATE inv_batch
+        SET qty_available = qty_available - #{qty},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE batch_id = #{batchId}
+          AND qty_available &gt;= #{qty}
+    </update>
+
     <insert id="insert" parameterType="com.aquames.module.inventory.entity.InvBatch"
             useGeneratedKeys="true" keyProperty="batchId">
         INSERT INTO inv_batch

@@ -46,6 +46,13 @@ public class BomController {
         return Result.success(bomService.page(query));
     }
 
+    @GetMapping("/api/base/bom/options")
+    @ResponseBody
+    public Result<java.util.List<BomVO>> options(@RequestParam(value = "productId", required = false) Long productId,
+                                                 @RequestParam(value = "status", required = false) Integer status) {
+        return Result.success(bomService.options(productId, status));
+    }
+
     @GetMapping("/api/base/bom/{bomId}")
     @RequiresPerm("base:bom:list")
     @ResponseBody

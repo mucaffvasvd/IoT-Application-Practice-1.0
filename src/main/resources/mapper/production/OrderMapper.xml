@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.OrderMapper">
+
+    <sql id="orderVoColumns">
+        o.order_id, o.order_no, o.product_id, o.qty, o.delivery_date, o.customer_name,
+        o.source, o.order_status, o.remark,
+        o.create_by, o.create_time, o.update_by, o.update_time,
+        m.material_code AS product_code, m.material_name AS product_name,
+        m.spec AS product_spec, m.unit AS product_unit,
+        (SELECT COUNT(*) FROM prod_work_order w
+          WHERE w.order_id = o.order_id AND w.wo_status IN (1, 2, 3)) AS active_wo_count,
+        (SELECT COUNT(*) FROM prod_work_order w
+          WHERE w.order_id = o.order_id AND w.wo_status IN (0, 1, 2, 3)) AS wo_count,
+        (SELECT w.wo_id FROM prod_work_order w WHERE w.order_id = o.order_id
+          ORDER BY w.wo_id DESC LIMIT 1) AS wo_id,
+        (SELECT w.wo_no FROM prod_work_order w WHERE w.order_id = o.order_id
+          ORDER BY w.wo_id DESC LIMIT 1) AS wo_no,
+        (SELECT w.wo_status FROM prod_work_order w WHERE w.order_id = o.order_id
+          ORDER BY w.wo_id DESC LIMIT 1) AS wo_status
+    </sql>
+
+    <select id="selectOrderList" parameterType="com.aquames.module.production.dto.OrderQueryDTO"
+            resultType="com.aquames.module.production.vo.OrderVO">
+        SELECT <include refid="orderVoColumns"/>
+        FROM prod_order o
+        LEFT JOIN bas_material m ON m.material_id = o.product_id
+        <where>
+            <if test="orderNo != null and orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND m.material_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="customerName != null and customerName != ''">
+                AND o.customer_name LIKE CONCAT('%', #{customerName}, '%')
+            </if>
+            <if test="orderStatus != null">
+                AND o.order_status = #{orderStatus}
+            </if>
+            <if test="source != null">
+                AND o.source = #{source}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND o.delivery_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND o.delivery_date &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY o.order_id DESC
+    </select>
+
+    <select id="selectOptions" resultType="com.aquames.module.production.vo.OrderVO">
+        SELECT <include refid="orderVoColumns"/>
+        FROM prod_order o
+        LEFT JOIN bas_material m ON m.material_id = o.product_id
+        WHERE o.order_status = 0
+        ORDER BY o.delivery_date ASC, o.order_id DESC
+    </select>
+
+    <select id="selectOrderVoById" resultType="com.aquames.module.production.vo.OrderVO">
+        SELECT <include refid="orderVoColumns"/>
+        FROM prod_order o
+        LEFT JOIN bas_material m ON m.material_id = o.product_id
+        WHERE o.order_id = #{orderId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.production.entity.ProductionOrder">
+        SELECT order_id, order_no, product_id, qty, delivery_date, customer_name,
+               source, order_status, remark, create_by, create_time, update_by, update_time
+        FROM prod_order WHERE order_id = #{orderId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.production.entity.ProductionOrder">
+        SELECT order_id, order_no, product_id, qty, delivery_date, customer_name,
+               source, order_status, remark, create_by, create_time, update_by, update_time
+        FROM prod_order WHERE order_id = #{orderId}
+        FOR UPDATE
+    </select>
+
+    <select id="countByOrderNo" resultType="int">
+        SELECT COUNT(*) FROM prod_order
+        WHERE order_no = #{orderNo}
+        <if test="excludeId != null">
+            AND order_id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.production.entity.ProductionOrder"
+            useGeneratedKeys="true" keyProperty="orderId">
+        INSERT INTO prod_order
+        (order_no, product_id, qty, delivery_date, customer_name, source, order_status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{orderNo}, #{productId}, #{qty}, #{deliveryDate}, #{customerName}, #{source}, #{orderStatus}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.production.entity.ProductionOrder">
+        UPDATE prod_order
+        SET order_no = #{orderNo},
+            product_id = #{productId},
+            qty = #{qty},
+            delivery_date = #{deliveryDate},
+            customer_name = #{customerName},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE order_id = #{orderId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE prod_order
+        SET order_status = #{orderStatus},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE order_id = #{orderId}
+    </update>
+
+    <select id="countAllWorkOrderRef" resultType="int">
+        SELECT COUNT(*) FROM prod_work_order WHERE order_id = #{orderId}
+    </select>
+</mapper>

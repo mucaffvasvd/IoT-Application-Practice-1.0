@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.WorkOrderMapper">
+
+    <sql id="workOrderVoColumns">
+        w.wo_id, w.wo_no, w.order_id, w.product_id, w.bom_id, w.route_id,
+        w.plan_qty, w.finished_qty, w.qualified_qty, w.plan_start_time, w.plan_end_time,
+        w.wo_status, w.publish_by, w.published_time, w.remark,
+        w.create_by, w.create_time, w.update_by, w.update_time,
+        o.order_no,
+        m.material_code AS product_code, m.material_name AS product_name,
+        m.spec AS product_spec, m.unit AS product_unit,
+        b.bom_code, b.bom_name, b.version AS bom_version,
+        r.route_code, r.route_name, r.version AS route_version,
+        (SELECT COUNT(*) FROM prod_wo_process p WHERE p.wo_id = w.wo_id) AS process_count,
+        (SELECT COUNT(*) FROM prod_wo_process p WHERE p.wo_id = w.wo_id AND p.status = 2) AS process_done,
+        ROUND(LEAST(COALESCE(w.finished_qty, 0) / NULLIF(w.plan_qty, 0), 1) * 100, 2) AS progress_rate,
+        COALESCE(u.nick_name, u.user_name) AS published_by_name
+    </sql>
+
+    <sql id="workOrderJoins">
+        FROM prod_work_order w
+        LEFT JOIN prod_order o ON o.order_id = w.order_id
+        LEFT JOIN bas_material m ON m.material_id = w.product_id
+        LEFT JOIN bas_bom b ON b.bom_id = w.bom_id
+        LEFT JOIN prc_route r ON r.route_id = w.route_id
+        LEFT JOIN sys_user u ON u.user_id = w.publish_by
+    </sql>
+
+    <select id="selectWorkOrderList" parameterType="com.aquames.module.production.dto.WorkOrderQueryDTO"
+            resultType="com.aquames.module.production.vo.WorkOrderVO">
+        SELECT <include refid="workOrderVoColumns"/>
+        <include refid="workOrderJoins"/>
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND w.wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="orderNo != null and orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND m.material_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="woStatus != null">
+                AND w.wo_status = #{woStatus}
+            </if>
+            <if test="orderId != null">
+                AND w.order_id = #{orderId}
+            </if>
+        </where>
+        ORDER BY w.wo_id DESC
+    </select>
+
+    <select id="selectOptions" resultType="com.aquames.module.production.vo.WorkOrderVO">
+        SELECT <include refid="workOrderVoColumns"/>
+        <include refid="workOrderJoins"/>
+        <where>
+            <if test="activeOnly != null and activeOnly">
+                AND w.wo_status IN (1, 2)
+            </if>
+        </where>
+        ORDER BY w.wo_id DESC
+    </select>
+
+    <select id="selectWorkOrderVoById" resultType="com.aquames.module.production.vo.WorkOrderVO">
+        SELECT <include refid="workOrderVoColumns"/>
+        <include refid="workOrderJoins"/>
+        WHERE w.wo_id = #{woId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.production.entity.WorkOrder">
+        SELECT wo_id, wo_no, order_id, product_id, bom_id, route_id, plan_qty, finished_qty, qualified_qty,
+               plan_start_time, plan_end_time, wo_status, publish_by, published_time, remark,
+               create_by, create_time, update_by, update_time
+        FROM prod_work_order WHERE wo_id = #{woId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.production.entity.WorkOrder">
+        SELECT wo_id, wo_no, order_id, product_id, bom_id, route_id, plan_qty, finished_qty, qualified_qty,
+               plan_start_time, plan_end_time, wo_status, publish_by, published_time, remark,
+               create_by, create_time, update_by, update_time
+        FROM prod_work_order WHERE wo_id = #{woId}
+        FOR UPDATE
+    </select>
+
+    <select id="countActiveByOrderId" resultType="int">
+        SELECT COUNT(*) FROM prod_work_order
+        WHERE order_id = #{orderId} AND wo_status IN (1, 2, 3)
+        <if test="excludeWoId != null">
+            AND wo_id != #{excludeWoId}
+        </if>
+    </select>
+
+    <select id="countUnclosedByOrderId" resultType="int">
+        SELECT COUNT(*) FROM prod_work_order
+        WHERE order_id = #{orderId} AND wo_status IN (0, 1, 2, 3)
+        <if test="excludeWoId != null">
+            AND wo_id != #{excludeWoId}
+        </if>
+    </select>
+
+    <select id="countByWoNo" resultType="int">
+        SELECT COUNT(*) FROM prod_work_order
+        WHERE wo_no = #{woNo}
+        <if test="excludeId != null">
+            AND wo_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectMaxWoNoByPrefix" resultType="java.lang.String">
+        SELECT MAX(wo_no) FROM prod_work_order
+        WHERE wo_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.production.entity.WorkOrder"
+            useGeneratedKeys="true" keyProperty="woId">
+        INSERT INTO prod_work_order
+        (wo_no, order_id, product_id, bom_id, route_id, plan_qty, finished_qty, qualified_qty,
+         plan_start_time, plan_end_time, wo_status, publish_by, published_time, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{woNo}, #{orderId}, #{productId}, #{bomId}, #{routeId}, #{planQty}, #{finishedQty}, #{qualifiedQty},
+         #{planStartTime}, #{planEndTime}, #{woStatus}, #{publishBy,jdbcType=BIGINT}, #{publishedTime,jdbcType=TIMESTAMP}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM prod_work_order WHERE wo_id = #{woId} AND wo_status = 0
+    </delete>
+
+    <update id="updateDraft" parameterType="com.aquames.module.production.entity.WorkOrder">
+        UPDATE prod_work_order
+        SET bom_id = #{bomId},
+            route_id = #{routeId},
+            plan_qty = #{planQty},
+            plan_start_time = #{planStartTime},
+            plan_end_time = #{planEndTime},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_id = #{woId} AND wo_status = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE prod_work_order
+        SET wo_status = #{woStatus},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_id = #{woId}
+    </update>
+
+    <update id="updatePublish">
+        UPDATE prod_work_order
+        SET wo_status = 1,
+            publish_by = #{publishBy},
+            published_time = #{publishedTime},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_id = #{woId} AND wo_status = 0
+    </update>
+
+    <update id="updateProgress">
+        UPDATE prod_work_order
+        SET finished_qty = #{finishedQty},
+            qualified_qty = #{qualifiedQty},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE wo_id = #{woId}
+    </update>
+
+    <select id="selectDefectsByWoId" resultType="com.aquames.module.production.vo.WorkOrderDefectVO">
+        SELECT d.defect_no, p.process_name, e.emp_name,
+               d.defect_qty, d.defect_type, d.handle_method, d.handle_status, d.report_time, d.remark
+        FROM qms_defect d
+        LEFT JOIN prc_process p ON p.process_id = d.process_id
+        LEFT JOIN bas_employee e ON e.emp_id = d.emp_id
+        WHERE d.wo_id = #{woId}
+        ORDER BY d.report_time DESC, d.defect_id DESC
+    </select>
+
+    <select id="selectAbnormalsByWoId" resultType="com.aquames.module.production.vo.WorkOrderAbnormalVO">
+        SELECT p.process_name, a.abnormal_type, a.abnormal_desc,
+               f.emp_name AS finder_name, h.emp_name AS handler_name,
+               a.handle_status, a.handle_result, a.find_time, a.close_time
+        FROM qms_abnormal_process a
+        LEFT JOIN prc_process p ON p.process_id = a.process_id
+        LEFT JOIN bas_employee f ON f.emp_id = a.finder_id
+        LEFT JOIN bas_employee h ON h.emp_id = a.handler_id
+        WHERE a.wo_id = #{woId}
+        ORDER BY a.find_time DESC, a.abnormal_id DESC
+    </select>
+
+    <select id="countUnhandledDefects" resultType="int">
+        SELECT COUNT(*) FROM qms_defect WHERE wo_id = #{woId} AND handle_status = 0
+    </select>
+
+    <select id="countUnclosedAbnormals" resultType="int">
+        SELECT COUNT(*) FROM qms_abnormal_process WHERE wo_id = #{woId} AND handle_status != 2
+    </select>
+
+    <select id="countLinkedRefs" resultType="int">
+        SELECT
+            (SELECT COUNT(*) FROM prod_report r WHERE r.wo_id = #{woId})
+          + (SELECT COUNT(*) FROM prod_dispatch d
+              JOIN prod_wo_process p ON p.wop_id = d.wo_process_id
+             WHERE p.wo_id = #{woId})
+          + (SELECT COUNT(*) FROM prod_attendance a WHERE a.wo_id = #{woId})
+          + (SELECT COUNT(*) FROM qms_defect q WHERE q.wo_id = #{woId})
+          + (SELECT COUNT(*) FROM qms_violation v WHERE v.wo_id = #{woId})
+          + (SELECT COUNT(*) FROM qms_abnormal_process ap WHERE ap.wo_id = #{woId})
+    </select>
+</mapper>

@@ -17,6 +17,8 @@ public interface MaterialMapper {
 
     BasMaterial selectById(@Param("materialId") Long materialId);
 
+    BasMaterial selectByCode(@Param("materialCode") String materialCode);
+
     List<BasMaterial> selectOptions(@Param("materialType") Integer materialType,
                                     @Param("status") Integer status);
 

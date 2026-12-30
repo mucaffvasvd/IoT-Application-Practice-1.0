@@ -19,6 +19,8 @@ public interface BomMapper {
 
     BomVO selectBomVoById(@Param("bomId") Long bomId);
 
+    List<BomVO> selectOptions(@Param("productId") Long productId, @Param("status") Integer status);
+
     BasBom selectById(@Param("bomId") Long bomId);
 
     int countByCode(@Param("bomCode") String bomCode, @Param("excludeId") Long excludeId);

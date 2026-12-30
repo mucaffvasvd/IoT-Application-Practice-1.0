@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.production.mapper.AttendanceMapper">
+
+    <sql id="attendanceVoColumns">
+        a.att_id, a.emp_id, a.card_no, a.station_id, a.wo_id, a.on_time, a.off_time,
+        a.work_hours, a.source, a.status, a.remark, a.create_by, a.create_time, a.update_by, a.update_time,
+        e.emp_no, e.emp_name,
+        st.org_code AS station_code, st.org_name AS station_name,
+        w.wo_no
+    </sql>
+
+    <sql id="attendanceJoins">
+        FROM prod_attendance a
+        LEFT JOIN bas_employee e ON e.emp_id = a.emp_id
+        LEFT JOIN bas_organization st ON st.org_id = a.station_id
+        LEFT JOIN prod_work_order w ON w.wo_id = a.wo_id
+    </sql>
+
+    <select id="selectAttendanceList" parameterType="com.aquames.module.production.dto.AttendanceQueryDTO"
+            resultType="com.aquames.module.production.vo.AttendanceVO">
+        SELECT <include refid="attendanceVoColumns"/>
+        <include refid="attendanceJoins"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (e.emp_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR e.emp_name LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.card_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="stationId != null">
+                AND a.station_id = #{stationId}
+            </if>
+            <if test="woId != null">
+                AND a.wo_id = #{woId}
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="source != null">
+                AND a.source = #{source}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(a.on_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(a.on_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY a.att_id DESC
+    </select>
+
+    <select id="selectAttendanceVoById" resultType="com.aquames.module.production.vo.AttendanceVO">
+        SELECT <include refid="attendanceVoColumns"/>
+        <include refid="attendanceJoins"/>
+        WHERE a.att_id = #{attId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.production.entity.Attendance">
+        SELECT att_id, emp_id, card_no, station_id, wo_id, on_time, off_time, work_hours,
+               source, status, remark, create_by, create_time, update_by, update_time
+        FROM prod_attendance WHERE att_id = #{attId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.production.entity.Attendance">
+        SELECT att_id, emp_id, card_no, station_id, wo_id, on_time, off_time, work_hours,
+               source, status, remark, create_by, create_time, update_by, update_time
+        FROM prod_attendance WHERE att_id = #{attId}
+        FOR UPDATE
+    </select>
+
+    <select id="countOpenByEmpId" resultType="int">
+        SELECT COUNT(*) FROM prod_attendance WHERE emp_id = #{empId} AND status = 0
+    </select>
+
+    <select id="countOpenByUnknownCard" resultType="int">
+        SELECT COUNT(*) FROM prod_attendance
+        WHERE emp_id IS NULL AND card_no = #{cardNo} AND status = 2
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.production.entity.Attendance"
+            useGeneratedKeys="true" keyProperty="attId">
+        INSERT INTO prod_attendance
+        (emp_id, card_no, station_id, wo_id, on_time, off_time, work_hours, source, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{empId,jdbcType=BIGINT}, #{cardNo}, #{stationId}, #{woId,jdbcType=BIGINT}, #{onTime}, #{offTime,jdbcType=TIMESTAMP},
+         #{workHours,jdbcType=DECIMAL}, #{source}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateCheckOut">
+        UPDATE prod_attendance
+        SET off_time = #{offTime},
+            work_hours = #{workHours},
+            status = 1,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE att_id = #{attId} AND status = 0
+    </update>
+</mapper>
