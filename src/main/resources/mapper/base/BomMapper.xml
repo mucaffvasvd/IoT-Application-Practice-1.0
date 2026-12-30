@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.base.mapper.BomMapper">
+
+    <sql id="bomVoColumns">
+        b.bom_id, b.bom_code, b.bom_name, b.product_id, b.version, b.status, b.effective_date,
+        b.remark, b.create_by, b.create_time, b.update_by, b.update_time,
+        m.material_code AS product_code, m.material_name AS product_name,
+        m.spec AS product_spec, m.unit AS product_unit,
+        (SELECT COUNT(*) FROM bas_bom_item i WHERE i.bom_id = b.bom_id) AS item_count
+    </sql>
+
+    <select id="selectBomList" parameterType="com.aquames.module.base.dto.BomQueryDTO"
+            resultType="com.aquames.module.base.vo.BomVO">
+        SELECT <include refid="bomVoColumns"/>
+        FROM bas_bom b
+        LEFT JOIN bas_material m ON m.material_id = b.product_id
+        <where>
+            <if test="bomCode != null and bomCode != ''">
+                AND b.bom_code LIKE CONCAT('%', #{bomCode}, '%')
+            </if>
+            <if test="bomName != null and bomName != ''">
+                AND b.bom_name LIKE CONCAT('%', #{bomName}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND m.material_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="productId != null">
+                AND b.product_id = #{productId}
+            </if>
+            <if test="status != null">
+                AND b.status = #{status}
+            </if>
+        </where>
+        ORDER BY b.bom_id DESC
+    </select>
+
+    <select id="selectBomVoById" resultType="com.aquames.module.base.vo.BomVO">
+        SELECT <include refid="bomVoColumns"/>
+        FROM bas_bom b
+        LEFT JOIN bas_material m ON m.material_id = b.product_id
+        WHERE b.bom_id = #{bomId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.base.entity.BasBom">
+        SELECT bom_id, bom_code, bom_name, product_id, version, status, effective_date,
+               remark, create_by, create_time, update_by, update_time
+        FROM bas_bom WHERE bom_id = #{bomId}
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM bas_bom
+        WHERE bom_code = #{bomCode}
+        <if test="excludeId != null">
+            AND bom_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByProductVersion" resultType="int">
+        SELECT COUNT(*) FROM bas_bom
+        WHERE product_id = #{productId} AND version = #{version}
+        <if test="excludeId != null">
+            AND bom_id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.base.entity.BasBom"
+            useGeneratedKeys="true" keyProperty="bomId">
+        INSERT INTO bas_bom
+        (bom_code, bom_name, product_id, version, status, effective_date, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{bomCode}, #{bomName}, #{productId}, #{version}, #{status}, #{effectiveDate}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.base.entity.BasBom">
+        UPDATE bas_bom
+        SET bom_code = #{bomCode},
+            bom_name = #{bomName},
+            product_id = #{productId},
+            version = #{version},
+            status = #{status},
+            effective_date = #{effectiveDate},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE bom_id = #{bomId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE bas_bom
+        SET status = #{status}, update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE bom_id = #{bomId}
+    </update>
+
+    <update id="disableOthers">
+        UPDATE bas_bom
+        SET status = 2, update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE product_id = #{productId}
+          AND bom_id != #{excludeBomId}
+          AND status = 1
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM bas_bom WHERE bom_id = #{bomId}
+    </delete>
+
+    <select id="countWorkOrderRef" resultType="int">
+        SELECT COUNT(*) FROM prod_work_order WHERE bom_id = #{bomId}
+    </select>
+</mapper>

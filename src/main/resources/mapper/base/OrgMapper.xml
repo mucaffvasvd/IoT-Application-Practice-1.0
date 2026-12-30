@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.base.mapper.OrgMapper">
+
+    <sql id="orgColumns">
+        org_id, parent_id, ancestors, org_code, org_name, org_type, order_num,
+        leader, phone, status, create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="selectOrgList" resultType="com.aquames.module.base.entity.BasOrganization">
+        SELECT <include refid="orgColumns"/>
+        FROM bas_organization
+        <where>
+            <if test="orgName != null and orgName != ''">
+                AND org_name LIKE CONCAT('%', #{orgName}, '%')
+            </if>
+            <if test="orgCode != null and orgCode != ''">
+                AND org_code LIKE CONCAT('%', #{orgCode}, '%')
+            </if>
+            <if test="orgType != null">
+                AND org_type = #{orgType}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY order_num ASC, org_id ASC
+    </select>
+
+    <select id="selectAllOrdered" resultType="com.aquames.module.base.entity.BasOrganization">
+        SELECT <include refid="orgColumns"/>
+        FROM bas_organization
+        ORDER BY order_num ASC, org_id ASC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.base.entity.BasOrganization">
+        SELECT <include refid="orgColumns"/>
+        FROM bas_organization WHERE org_id = #{orgId}
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM bas_organization
+        WHERE org_code = #{orgCode}
+        <if test="excludeId != null">
+            AND org_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(*) FROM bas_organization WHERE parent_id = #{parentId}
+    </select>
+
+    <select id="countByOrgType" resultType="int">
+        SELECT COUNT(*) FROM bas_organization WHERE org_type = #{orgType}
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.base.entity.BasOrganization"
+            useGeneratedKeys="true" keyProperty="orgId">
+        INSERT INTO bas_organization
+        (parent_id, ancestors, org_code, org_name, org_type, order_num, leader, phone, status,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{parentId}, #{ancestors}, #{orgCode}, #{orgName}, #{orgType}, #{orderNum}, #{leader}, #{phone}, #{status},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.base.entity.BasOrganization">
+        UPDATE bas_organization
+        SET parent_id = #{parentId},
+            ancestors = #{ancestors},
+            org_code = #{orgCode},
+            org_name = #{orgName},
+            org_type = #{orgType},
+            order_num = #{orderNum},
+            leader = #{leader},
+            phone = #{phone},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE org_id = #{orgId}
+    </update>
+
+    <update id="updateDescendantAncestors">
+        UPDATE bas_organization
+        SET ancestors = CONCAT(#{newPrefix}, SUBSTRING(ancestors, CHAR_LENGTH(#{oldPrefix}) + 1))
+        WHERE ancestors = #{oldPrefix}
+           OR ancestors LIKE CONCAT(#{oldPrefix}, ',%')
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM bas_organization WHERE org_id = #{orgId}
+    </delete>
+
+    <select id="countUserRef" resultType="int">
+        SELECT COUNT(*) FROM sys_user WHERE org_id = #{orgId}
+    </select>
+
+    <select id="countEmployeeRef" resultType="int">
+        SELECT COUNT(*) FROM bas_employee WHERE org_id = #{orgId} OR station_id = #{orgId}
+    </select>
+
+    <select id="countEmployeeStationRef" resultType="int">
+        SELECT COUNT(*) FROM bas_employee_station WHERE station_id = #{orgId}
+    </select>
+
+    <select id="countEquipmentRef" resultType="int">
+        SELECT COUNT(*) FROM eqm_equipment WHERE org_id = #{orgId}
+    </select>
+
+    <select id="countProcessStationRef" resultType="int">
+        SELECT COUNT(*) FROM prc_process_station WHERE station_id = #{orgId}
+    </select>
+
+    <select id="countColRecordRef" resultType="int">
+        SELECT COUNT(*) FROM col_record WHERE station_id = #{orgId}
+    </select>
+
+    <select id="countProdStationRef" resultType="int">
+        SELECT (SELECT COUNT(*) FROM prod_dispatch WHERE station_id = #{orgId})
+             + (SELECT COUNT(*) FROM prod_attendance WHERE station_id = #{orgId})
+             + (SELECT COUNT(*) FROM prod_report WHERE station_id = #{orgId})
+    </select>
+
+    <select id="countQmsStationRef" resultType="int">
+        SELECT COUNT(*) FROM qms_violation WHERE station_id = #{orgId}
+    </select>
+</mapper>

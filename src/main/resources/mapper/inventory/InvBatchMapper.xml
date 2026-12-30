@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.inventory.mapper.InvBatchMapper">
+
+    <sql id="batchVoColumns">
+        b.batch_id, b.batch_no, b.material_id, b.warehouse, b.qty_in, b.qty_available,
+        b.in_time, b.expiry_date, b.status, b.supplier, b.remark,
+        b.create_by, b.create_time, b.update_by, b.update_time,
+        m.material_code, m.material_name, m.material_type,
+        m.spec AS material_spec, m.unit AS material_unit
+    </sql>
+
+    <select id="selectBatchList" parameterType="com.aquames.module.inventory.dto.BatchQueryDTO"
+            resultType="com.aquames.module.inventory.vo.InvBatchVO">
+        SELECT <include refid="batchVoColumns"/>
+        FROM inv_batch b
+        LEFT JOIN bas_material m ON m.material_id = b.material_id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (m.material_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.material_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="batchNo != null and batchNo != ''">
+                AND b.batch_no LIKE CONCAT('%', #{batchNo}, '%')
+            </if>
+            <if test="warehouse != null and warehouse != ''">
+                AND b.warehouse LIKE CONCAT('%', #{warehouse}, '%')
+            </if>
+            <if test="status != null">
+                AND b.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(b.in_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(b.in_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY b.in_time DESC, b.batch_id DESC
+    </select>
+
+    <select id="selectBatchVoById" resultType="com.aquames.module.inventory.vo.InvBatchVO">
+        SELECT <include refid="batchVoColumns"/>
+        FROM inv_batch b
+        LEFT JOIN bas_material m ON m.material_id = b.material_id
+        WHERE b.batch_id = #{batchId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.inventory.entity.InvBatch">
+        SELECT batch_id, batch_no, material_id, warehouse, qty_in, qty_available,
+               in_time, expiry_date, status, supplier, remark,
+               create_by, create_time, update_by, update_time
+        FROM inv_batch WHERE batch_id = #{batchId}
+    </select>
+
+    <select id="countByBatchNo" resultType="int">
+        SELECT COUNT(*) FROM inv_batch WHERE batch_no = #{batchNo}
+    </select>
+
+    <select id="selectMaxBatchNoByPrefix" resultType="java.lang.String">
+        SELECT MAX(batch_no) FROM inv_batch
+        WHERE batch_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.inventory.entity.InvBatch"
+            useGeneratedKeys="true" keyProperty="batchId">
+        INSERT INTO inv_batch
+        (batch_no, material_id, warehouse, qty_in, qty_available, in_time, expiry_date, status, supplier, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{batchNo}, #{materialId}, #{warehouse}, #{qtyIn}, #{qtyAvailable}, #{inTime}, #{expiryDate}, #{status}, #{supplier}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.inventory.entity.InvBatch">
+        UPDATE inv_batch
+        SET qty_available = #{qtyAvailable},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE batch_id = #{batchId}
+    </update>
+</mapper>

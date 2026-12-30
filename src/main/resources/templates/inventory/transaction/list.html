@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('库存流水')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-arrow-left-right me-1 text-primary"></i>库存流水</h2>
+                <button class="btn btn-outline-success btn-sm" id="btn-export" th:if="${loginUser.hasPerm('inv:transaction:export')}">
+                    <i class="bi bi-download me-1"></i>导出 CSV
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-transNo">流水号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-transNo" placeholder="流水号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-bizNo">业务单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-bizNo" placeholder="如 IN- / ADJ-">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-keyword">物料</label>
+                            <input type="text" class="form-control form-control-sm" id="q-keyword" placeholder="物料编码或名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-batchNo">批次号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-batchNo" placeholder="批次号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-bizType">业务类型</label>
+                            <select class="form-select form-select-sm" id="q-bizType"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">变动日期起</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">变动日期止</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-lg-end align-self-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>流水号</th>
+                            <th>批次号</th>
+                            <th>物料</th>
+                            <th>业务类型</th>
+                            <th>业务单号</th>
+                            <th>变动数量</th>
+                            <th>变动后结存</th>
+                            <th>单位</th>
+                            <th>变动时间</th>
+                            <th>操作人</th>
+                            <th>备注</th>
+                        </tr>
+                        </thead>
+                        <tbody id="trans-tbody">
+                        <tr><td colspan="11" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="trans-total"></div>
+                    <nav id="trans-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        export: /*[[${loginUser.hasPerm('inv:transaction:export')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/inventory/transaction.js}"></script>
+</body>
+</html>

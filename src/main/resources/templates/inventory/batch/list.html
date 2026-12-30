@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('库存批次')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-boxes me-1 text-primary"></i>库存批次</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-batch" th:if="${loginUser.hasPerm('inv:batch:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>入库登记
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-keyword">物料</label>
+                            <input type="text" class="form-control form-control-sm" id="q-keyword" placeholder="物料编码或名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-batchNo">批次号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-batchNo" placeholder="批次号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-warehouse">仓库</label>
+                            <input type="text" class="form-control form-control-sm" id="q-warehouse" placeholder="如 原料库">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">批次状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">入库日期起</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">入库日期止</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 col-lg-8 d-flex gap-2 justify-content-lg-end align-self-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>批次号</th>
+                            <th>物料</th>
+                            <th>规格</th>
+                            <th>仓库</th>
+                            <th>入库数量</th>
+                            <th>可用数量</th>
+                            <th>单位</th>
+                            <th>入库时间</th>
+                            <th>到期日</th>
+                            <th>状态</th>
+                            <th>供应商</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="batch-tbody">
+                        <tr><td colspan="12" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="batch-total"></div>
+                    <nav id="batch-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 入库登记弹窗 -->
+<div class="modal fade aq-modal" id="batch-add-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">入库登记</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="batch-add-form" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="ba-materialId">物料</label>
+                            <select class="form-select" id="ba-materialId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="ba-batchNo">批次号</label>
+                            <input type="text" class="form-control" id="ba-batchNo" maxlength="24" placeholder="留空自动生成 B&lt;日期&gt;-序号">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="ba-warehouse">仓库</label>
+                            <input type="text" class="form-control" id="ba-warehouse" maxlength="50" value="原料库" placeholder="如 原料库 / 成品库">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="ba-qtyIn">入库数量</label>
+                            <input type="number" class="form-control" id="ba-qtyIn" min="0.0001" step="0.0001" placeholder=">0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="ba-status">批次状态</label>
+                            <select class="form-select" id="ba-status"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="ba-inTime">入库时间</label>
+                            <input type="datetime-local" class="form-control" id="ba-inTime">
+                            <div class="aq-hint mt-1">留空取当前时间。</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="ba-expiryDate">到期日</label>
+                            <input type="date" class="form-control" id="ba-expiryDate">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="ba-supplier">供应商</label>
+                            <input type="text" class="form-control" id="ba-supplier" maxlength="100" placeholder="选填">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="ba-remark">备注</label>
+                            <textarea class="form-control" id="ba-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                    <div class="aq-hint mt-2">提交后自动生成采购入库流水（业务类型：采购入库，业务单号 IN-批次号）。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-batch"><i class="bi bi-check-lg me-1"></i>确认入库</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 库存调整弹窗 -->
+<div class="modal fade aq-modal" id="batch-adjust-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">库存调整</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="batch-adjust-form" onsubmit="return false;">
+                    <input type="hidden" id="adj-batchId">
+                    <div class="mb-2 small text-muted" id="adj-info"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="adj-qtyAvailable">调整后可用数量</label>
+                            <input type="number" class="form-control" id="adj-qtyAvailable" min="0" step="0.0001">
+                            <div class="aq-hint mt-1">须在 0 与入库数量之间。</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="adj-status">批次状态</label>
+                            <select class="form-select" id="adj-status"></select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="adj-remark">调整原因 / 备注</label>
+                            <textarea class="form-control" id="adj-remark" rows="2" maxlength="500" placeholder="选填，如 盘点盈亏、冻结隔离等"></textarea>
+                        </div>
+                    </div>
+                    <div class="aq-hint mt-2">可用数量发生变化时自动写入库存调整流水（业务类型：库存调整，业务单号 ADJ-批次号）。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-adjust"><i class="bi bi-check-lg me-1"></i>保存调整</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('inv:batch:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('inv:batch:edit')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/inventory/batch.js}"></script>
+</body>
+</html>

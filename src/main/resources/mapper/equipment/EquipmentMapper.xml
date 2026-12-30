@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.equipment.mapper.EquipmentMapper">
+
+    <sql id="equipmentVoColumns">
+        e.equipment_id, e.equipment_code, e.equipment_name, e.equipment_type, e.spec, e.org_id,
+        e.purchase_date, e.status, e.remark, e.create_by, e.create_time, e.update_by, e.update_time,
+        o.org_name AS org_name, o.org_code AS org_code
+    </sql>
+
+    <select id="selectEquipmentList" parameterType="com.aquames.module.equipment.dto.EquipmentQueryDTO"
+            resultType="com.aquames.module.equipment.vo.EquipmentVO">
+        SELECT <include refid="equipmentVoColumns"/>
+        FROM eqm_equipment e
+        LEFT JOIN bas_organization o ON o.org_id = e.org_id
+        <where>
+            <if test="equipmentCode != null and equipmentCode != ''">
+                AND e.equipment_code LIKE CONCAT('%', #{equipmentCode}, '%')
+            </if>
+            <if test="equipmentName != null and equipmentName != ''">
+                AND e.equipment_name LIKE CONCAT('%', #{equipmentName}, '%')
+            </if>
+            <if test="equipmentType != null and equipmentType != ''">
+                AND e.equipment_type LIKE CONCAT('%', #{equipmentType}, '%')
+            </if>
+            <if test="orgId != null">
+                AND e.org_id = #{orgId}
+            </if>
+            <if test="status != null">
+                AND e.status = #{status}
+            </if>
+        </where>
+        ORDER BY e.equipment_code ASC
+    </select>
+
+    <select id="selectEquipmentVoById" resultType="com.aquames.module.equipment.vo.EquipmentVO">
+        SELECT <include refid="equipmentVoColumns"/>
+        FROM eqm_equipment e
+        LEFT JOIN bas_organization o ON o.org_id = e.org_id
+        WHERE e.equipment_id = #{equipmentId}
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM eqm_equipment
+        WHERE equipment_code = #{equipmentCode}
+        <if test="excludeId != null">
+            AND equipment_id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.equipment.entity.EqmEquipment"
+            useGeneratedKeys="true" keyProperty="equipmentId">
+        INSERT INTO eqm_equipment
+        (equipment_code, equipment_name, equipment_type, spec, org_id, purchase_date, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{equipmentCode}, #{equipmentName}, #{equipmentType}, #{spec}, #{orgId}, #{purchaseDate}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.equipment.entity.EqmEquipment">
+        UPDATE eqm_equipment
+        SET equipment_code = #{equipmentCode},
+            equipment_name = #{equipmentName},
+            equipment_type = #{equipmentType},
+            spec = #{spec},
+            org_id = #{orgId},
+            purchase_date = #{purchaseDate},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE equipment_id = #{equipmentId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM eqm_equipment WHERE equipment_id = #{equipmentId}
+    </delete>
+
+    <select id="countMaintenancePlanRef" resultType="int">
+        SELECT COUNT(*) FROM eqm_maintenance_plan WHERE equipment_id = #{equipmentId}
+    </select>
+
+    <select id="countMaintenanceRecordRef" resultType="int">
+        SELECT COUNT(*) FROM eqm_maintenance_record WHERE equipment_id = #{equipmentId}
+    </select>
+
+    <select id="countFaultReportRef" resultType="int">
+        SELECT COUNT(*) FROM eqm_fault_report WHERE equipment_id = #{equipmentId}
+    </select>
+
+    <select id="countColRecordRef" resultType="int">
+        SELECT COUNT(*) FROM col_record WHERE equipment_id = #{equipmentId}
+    </select>
+
+    <select id="countProcessStationRef" resultType="int">
+        SELECT COUNT(*) FROM prc_process_station WHERE equipment_id = #{equipmentId}
+    </select>
+</mapper>

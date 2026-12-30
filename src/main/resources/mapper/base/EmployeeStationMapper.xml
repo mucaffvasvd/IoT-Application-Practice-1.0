@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.base.mapper.EmployeeStationMapper">
+
+    <select id="selectStationList" parameterType="com.aquames.module.base.dto.EmployeeStationQueryDTO"
+            resultType="com.aquames.module.base.vo.EmployeeStationVO">
+        SELECT es.emp_id, es.station_id, es.is_primary, es.bind_time,
+               e.emp_no, e.emp_name, e.post,
+               eo.org_name AS emp_org_name,
+               st.org_code AS station_code, st.org_name AS station_name,
+               sp.org_name AS station_parent_name
+        FROM bas_employee_station es
+        INNER JOIN bas_employee e ON e.emp_id = es.emp_id
+        LEFT JOIN bas_organization eo ON eo.org_id = e.org_id
+        LEFT JOIN bas_organization st ON st.org_id = es.station_id
+        LEFT JOIN bas_organization sp ON sp.org_id = st.parent_id
+        <where>
+            <if test="empNo != null and empNo != ''">
+                AND e.emp_no LIKE CONCAT('%', #{empNo}, '%')
+            </if>
+            <if test="empName != null and empName != ''">
+                AND e.emp_name LIKE CONCAT('%', #{empName}, '%')
+            </if>
+            <if test="stationId != null">
+                AND es.station_id = #{stationId}
+            </if>
+            <if test="isPrimary != null and isPrimary != ''">
+                AND es.is_primary = #{isPrimary}
+            </if>
+        </where>
+        ORDER BY es.bind_time DESC, e.emp_no ASC, es.station_id ASC
+    </select>
+
+    <select id="selectOne" resultType="com.aquames.module.base.entity.BasEmployeeStation">
+        SELECT emp_id, station_id, is_primary, bind_time
+        FROM bas_employee_station
+        WHERE emp_id = #{empId} AND station_id = #{stationId}
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.base.entity.BasEmployeeStation">
+        INSERT INTO bas_employee_station (emp_id, station_id, is_primary, bind_time)
+        VALUES (#{empId}, #{stationId}, #{isPrimary}, #{bindTime})
+    </insert>
+
+    <update id="updatePrimary">
+        UPDATE bas_employee_station
+        SET is_primary = #{isPrimary}
+        WHERE emp_id = #{empId} AND station_id = #{stationId}
+    </update>
+
+    <update id="clearPrimaryByEmpId">
+        UPDATE bas_employee_station
+        SET is_primary = '0'
+        WHERE emp_id = #{empId}
+        <if test="excludeStationId != null">
+            AND station_id != #{excludeStationId}
+        </if>
+    </update>
+
+    <delete id="delete">
+        DELETE FROM bas_employee_station
+        WHERE emp_id = #{empId} AND station_id = #{stationId}
+    </delete>
+
+    <delete id="deleteByEmpId">
+        DELETE FROM bas_employee_station WHERE emp_id = #{empId}
+    </delete>
+
+    <select id="countByEmpId" resultType="int">
+        SELECT COUNT(*) FROM bas_employee_station WHERE emp_id = #{empId}
+    </select>
+
+    <select id="countByStationId" resultType="int">
+        SELECT COUNT(*) FROM bas_employee_station WHERE station_id = #{stationId}
+    </select>
+</mapper>

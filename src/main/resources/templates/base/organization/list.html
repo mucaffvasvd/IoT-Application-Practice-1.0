@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('组织资源')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-diagram-3 me-1 text-primary"></i>组织资源</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-org" th:if="${loginUser.hasPerm('base:org:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增组织
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orgName">组织名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-orgName" placeholder="名称关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orgCode">组织编码</label>
+                            <input type="text" class="form-control form-control-sm" id="q-orgCode" placeholder="编码关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orgType">组织类型</label>
+                            <select class="form-select form-select-sm" id="q-orgType">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">状态</label>
+                            <select class="form-select form-select-sm" id="q-status">
+                                <option value="">全部</option>
+                                <option value="0">正常</option>
+                                <option value="1">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-lg-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>组织名称（企业—工厂—车间—产线—工站—工位）</th>
+                            <th>组织编码</th>
+                            <th>组织类型</th>
+                            <th>显示顺序</th>
+                            <th>负责人</th>
+                            <th>联系电话</th>
+                            <th>状态</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="org-tbody">
+                        <tr><td colspan="8" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="org-total"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 新增/修改组织弹窗 -->
+<div class="modal fade aq-modal" id="org-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="org-modal-title">新增组织</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="org-form" onsubmit="return false;">
+                    <input type="hidden" id="org-orgId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="org-parentId">上级组织</label>
+                            <select class="form-select" id="org-parentId"></select>
+                            <div class="aq-hint mt-1">选择“无（作为根节点）”表示企业级根节点，全系统仅允许一个。</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="org-orgType">组织类型</label>
+                            <select class="form-select" id="org-orgType" disabled></select>
+                            <div class="aq-hint mt-1">类型由上级自动确定：企业→工厂→车间→产线→工站→工位。</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="org-orgCode">组织编码</label>
+                            <input type="text" class="form-control" id="org-orgCode" maxlength="32" placeholder="2-32 位字母、数字、下划线或短横线">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="org-orgName">组织名称</label>
+                            <input type="text" class="form-control" id="org-orgName" maxlength="100" placeholder="如 一号切片车间">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="org-orderNum">显示顺序</label>
+                            <input type="number" class="form-control" id="org-orderNum" min="0" value="0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="org-leader">负责人</label>
+                            <input type="text" class="form-control" id="org-leader" maxlength="50" placeholder="选填">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="org-status">状态</label>
+                            <select class="form-select" id="org-status">
+                                <option value="0">正常</option>
+                                <option value="1">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="org-phone">联系电话</label>
+                            <input type="text" class="form-control" id="org-phone" maxlength="20" placeholder="选填">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-org"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('base:org:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('base:org:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('base:org:delete')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/base/org.js}"></script>
+</body>
+</html>

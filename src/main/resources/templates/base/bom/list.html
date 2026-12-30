@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('BOM 管理')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-diagram-2 me-1 text-primary"></i>BOM 管理</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-bom" th:if="${loginUser.hasPerm('base:bom:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增 BOM
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-bomCode">BOM 编码</label>
+                            <input type="text" class="form-control form-control-sm" id="q-bomCode" placeholder="编码关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-bomName">BOM 名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-bomName" placeholder="名称关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-productName">产品名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-productName" placeholder="产品关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-lg-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>BOM 编码</th>
+                            <th>BOM 名称</th>
+                            <th>产品</th>
+                            <th>版本</th>
+                            <th>状态</th>
+                            <th>生效日期</th>
+                            <th>明细数</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="bom-tbody">
+                        <tr><td colspan="9" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="bom-total"></div>
+                    <nav id="bom-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 新增/修改 BOM 弹窗 -->
+<div class="modal fade aq-modal" id="bom-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bom-modal-title">新增 BOM</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="bom-form" onsubmit="return false;">
+                    <input type="hidden" id="bom-bomId">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="bom-bomCode">BOM 编码</label>
+                            <input type="text" class="form-control" id="bom-bomCode" maxlength="32" placeholder="如 BOM-MP001-V2.0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="bom-bomName">BOM 名称</label>
+                            <input type="text" class="form-control" id="bom-bomName" maxlength="100" placeholder="BOM 名称">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="bom-productId">产品（成品）</label>
+                            <select class="form-select" id="bom-productId"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label aq-required" for="bom-version">版本号</label>
+                            <input type="text" class="form-control" id="bom-version" maxlength="10" placeholder="如 V1.0">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="bom-effectiveDate">生效日期</label>
+                            <input type="date" class="form-control" id="bom-effectiveDate">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="bom-remark">备注</label>
+                            <input type="text" class="form-control" id="bom-remark" maxlength="500" placeholder="选填">
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
+                        <div class="fw-semibold"><i class="bi bi-list-ul me-1 text-primary"></i>BOM 明细</div>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-add-item"><i class="bi bi-plus-lg me-1"></i>添加明细行</button>
+                    </div>
+                    <div class="table-responsive border rounded">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th style="min-width:240px">物料 <span class="text-danger">*</span></th>
+                                <th style="width:130px">单位用量 <span class="text-danger">*</span></th>
+                                <th style="width:120px">损耗率(%)</th>
+                                <th style="width:100px">投料顺序</th>
+                                <th style="min-width:150px">备注</th>
+                                <th style="width:70px" class="text-end">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody id="bom-items-tbody"></tbody>
+                        </table>
+                    </div>
+                    <div class="aq-hint mt-1">单位用量必须大于 0；损耗率范围 0~100；同一 BOM 内物料不能重复，且不能选择产品自身；至少保留一行明细。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-bom"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BOM 详情弹窗 -->
+<div class="modal fade aq-modal" id="bom-view-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bom-view-title">BOM 详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div id="bom-view-head" class="row g-2 small mb-3"></div>
+                <div class="table-responsive border rounded">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th>顺序</th>
+                            <th>物料编码</th>
+                            <th>物料名称</th>
+                            <th>类型</th>
+                            <th>单位用量</th>
+                            <th>损耗率(%)</th>
+                            <th>单位</th>
+                            <th>备注</th>
+                        </tr>
+                        </thead>
+                        <tbody id="bom-view-items">
+                        <tr><td colspan="8" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('base:bom:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('base:bom:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('base:bom:delete')}]]*/ false,
+        enable: /*[[${loginUser.hasPerm('base:bom:enable')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/base/bom.js}"></script>
+</body>
+</html>

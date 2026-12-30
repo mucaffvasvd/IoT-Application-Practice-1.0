@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.inventory.mapper.InvTransactionMapper">
+
+    <sql id="transVoColumns">
+        t.trans_id, t.trans_no, t.batch_id, t.material_id, t.biz_type, t.biz_no,
+        t.qty_change, t.qty_balance, t.trans_time, t.operator_id, t.remark,
+        b.batch_no AS batch_no,
+        m.material_code AS material_code, m.material_name AS material_name, m.unit AS material_unit,
+        e.emp_name AS operator_name
+    </sql>
+
+    <sql id="transJoins">
+        FROM inv_transaction t
+        LEFT JOIN inv_batch b ON b.batch_id = t.batch_id
+        LEFT JOIN bas_material m ON m.material_id = t.material_id
+        LEFT JOIN bas_employee e ON e.emp_id = t.operator_id
+    </sql>
+
+    <select id="selectTransactionList" parameterType="com.aquames.module.inventory.dto.TransactionQueryDTO"
+            resultType="com.aquames.module.inventory.vo.InvTransactionVO">
+        SELECT <include refid="transVoColumns"/>
+        <include refid="transJoins"/>
+        <where>
+            <if test="transNo != null and transNo != ''">
+                AND t.trans_no LIKE CONCAT('%', #{transNo}, '%')
+            </if>
+            <if test="bizNo != null and bizNo != ''">
+                AND t.biz_no LIKE CONCAT('%', #{bizNo}, '%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (m.material_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.material_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="batchNo != null and batchNo != ''">
+                AND b.batch_no LIKE CONCAT('%', #{batchNo}, '%')
+            </if>
+            <if test="bizType != null">
+                AND t.biz_type = #{bizType}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(t.trans_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(t.trans_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY t.trans_time DESC, t.trans_id DESC
+    </select>
+
+    <select id="selectTransactionExportList" parameterType="com.aquames.module.inventory.dto.TransactionQueryDTO"
+            resultType="com.aquames.module.inventory.vo.InvTransactionVO">
+        SELECT <include refid="transVoColumns"/>
+        <include refid="transJoins"/>
+        <where>
+            <if test="transNo != null and transNo != ''">
+                AND t.trans_no LIKE CONCAT('%', #{transNo}, '%')
+            </if>
+            <if test="bizNo != null and bizNo != ''">
+                AND t.biz_no LIKE CONCAT('%', #{bizNo}, '%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (m.material_code LIKE CONCAT('%', #{keyword}, '%')
+                     OR m.material_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="batchNo != null and batchNo != ''">
+                AND b.batch_no LIKE CONCAT('%', #{batchNo}, '%')
+            </if>
+            <if test="bizType != null">
+                AND t.biz_type = #{bizType}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND DATE(t.trans_time) &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND DATE(t.trans_time) &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY t.trans_time DESC, t.trans_id DESC
+    </select>
+
+    <select id="selectMaxTransNoByPrefix" resultType="java.lang.String">
+        SELECT MAX(trans_no) FROM inv_transaction
+        WHERE trans_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.inventory.entity.InvTransaction"
+            useGeneratedKeys="true" keyProperty="transId">
+        INSERT INTO inv_transaction
+        (trans_no, batch_id, material_id, biz_type, biz_no, qty_change, qty_balance, trans_time, operator_id, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{transNo}, #{batchId}, #{materialId}, #{bizType}, #{bizNo}, #{qtyChange}, #{qtyBalance}, #{transTime}, #{operatorId}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+</mapper>

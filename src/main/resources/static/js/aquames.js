@@ -146,6 +146,71 @@ window.AquaMES = (function ($) {
         }
     }
 
+    /* ---------------- 数据字典辅助（内存缓存，同页只请求一次） ---------------- */
+    var dictCache = {};
+    var dictPending = {};
+
+    /**
+     * 加载字典项：loadDict(dictType, cb, force)。cb 接收 [{dictLabel, dictValue, cssClass, ...}]。
+     */
+    function loadDict(dictType, cb, force) {
+        if (!dictType) {
+            if (cb) { cb([]); }
+            return;
+        }
+        if (!force && dictCache[dictType]) {
+            if (cb) { cb(dictCache[dictType]); }
+            return;
+        }
+        if (!force && dictPending[dictType]) {
+            dictPending[dictType].push(cb);
+            return;
+        }
+        dictPending[dictType] = cb ? [cb] : [];
+        get('/api/system/dict/data', { dictType: dictType }, function (list) {
+            dictCache[dictType] = list || [];
+            var cbs = dictPending[dictType] || [];
+            delete dictPending[dictType];
+            $.each(cbs, function (i, fn) { if (fn) { fn(dictCache[dictType]); } });
+        });
+    }
+
+    /** 取字典项数组（可能为空数组，需先 loadDict） */
+    function dictItems(dictType) {
+        return dictCache[dictType] || [];
+    }
+
+    /** 取字典文本：dictLabel('org_type', 1) -> 企业 */
+    function dictLabel(dictType, value) {
+        if (value === null || value === undefined || value === '') {
+            return '';
+        }
+        var items = dictCache[dictType] || [];
+        var target = String(value);
+        for (var i = 0; i < items.length; i++) {
+            if (String(items[i].dictValue) === target) {
+                return items[i].dictLabel;
+            }
+        }
+        return target;
+    }
+
+    /** 使用字典填充下拉框：fillDictSelect($sel, dictType, selectedValue, placeholder) */
+    function fillDictSelect($sel, dictType, selectedValue, placeholder) {
+        var items = dictCache[dictType] || [];
+        var html = '';
+        if (placeholder !== undefined && placeholder !== null) {
+            html += '<option value="">' + escapeHtml(placeholder) + '</option>';
+        }
+        var target = selectedValue === null || selectedValue === undefined ? '' : String(selectedValue);
+        $.each(items, function (i, d) {
+            var v = String(d.dictValue);
+            html += '<option value="' + escapeHtml(v) + '"' + (v === target ? ' selected' : '') + '>'
+                + escapeHtml(d.dictLabel) + '</option>';
+        });
+        $sel.html(html);
+    }
+
     return {
         toast: toast,
         get: get,
@@ -156,6 +221,11 @@ window.AquaMES = (function ($) {
         showModal: showModal,
         hideModal: hideModal,
         renderPagination: renderPagination,
-        confirmAction: confirmAction
+        confirmAction: confirmAction,
+        loadDict: loadDict,
+        dictItems: dictItems,
+        dictLabel: dictLabel,
+        fillDictSelect: fillDictSelect,
+        dictCache: dictCache
     };
 })(jQuery);

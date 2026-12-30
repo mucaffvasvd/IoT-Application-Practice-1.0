@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.base.mapper.BomItemMapper">
+
+    <select id="selectItemsByBomId" resultType="com.aquames.module.base.vo.BomItemVO">
+        SELECT i.item_id, i.bom_id, i.material_id, i.qty_per, i.loss_rate, i.seq_no, i.remark,
+               m.material_code, m.material_name, m.material_type,
+               m.spec AS material_spec, m.unit AS material_unit
+        FROM bas_bom_item i
+        LEFT JOIN bas_material m ON m.material_id = i.material_id
+        WHERE i.bom_id = #{bomId}
+        ORDER BY i.seq_no ASC, i.item_id ASC
+    </select>
+
+    <select id="countByBomId" resultType="int">
+        SELECT COUNT(*) FROM bas_bom_item WHERE bom_id = #{bomId}
+    </select>
+
+    <delete id="deleteByBomId">
+        DELETE FROM bas_bom_item WHERE bom_id = #{bomId}
+    </delete>
+
+    <insert id="insertBatch">
+        INSERT INTO bas_bom_item
+        (bom_id, material_id, qty_per, loss_rate, seq_no, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.bomId}, #{item.materialId}, #{item.qtyPer}, #{item.lossRate}, #{item.seqNo}, #{item.remark},
+             #{item.createBy}, #{item.createTime}, #{item.updateBy}, #{item.updateTime})
+        </foreach>
+    </insert>
+</mapper>

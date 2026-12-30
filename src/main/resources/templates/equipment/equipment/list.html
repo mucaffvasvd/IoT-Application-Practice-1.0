@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('设备台账')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-cpu me-1 text-primary"></i>设备台账</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-equip" th:if="${loginUser.hasPerm('eqm:equipment:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增设备
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-equipmentCode">设备编码</label>
+                            <input type="text" class="form-control form-control-sm" id="q-equipmentCode" placeholder="编码关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-3">
+                            <label class="form-label" for="q-equipmentName">设备名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-equipmentName" placeholder="名称关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-equipmentType">设备类型</label>
+                            <select class="form-select form-select-sm" id="q-equipmentType">
+                                <option value="">全部</option>
+                                <option value="PAD">PAD</option>
+                                <option value="电子秤">电子秤</option>
+                                <option value="条码打印机">条码打印机</option>
+                                <option value="扫码枪">扫码枪</option>
+                                <option value="读卡器">读卡器</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">设备状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-12 col-lg-3 d-flex gap-2 justify-content-lg-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>设备编码</th>
+                            <th>设备名称</th>
+                            <th>设备类型</th>
+                            <th>规格型号</th>
+                            <th>安装位置</th>
+                            <th>购置日期</th>
+                            <th>设备状态</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="equip-tbody">
+                        <tr><td colspan="9" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="equip-total"></div>
+                    <nav id="equip-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade aq-modal" id="equip-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="equip-modal-title">新增设备</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="equip-form" onsubmit="return false;">
+                    <input type="hidden" id="equip-equipmentId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="equip-equipmentCode">设备编码</label>
+                            <input type="text" class="form-control" id="equip-equipmentCode" maxlength="32" placeholder="如 EQ007">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="equip-equipmentName">设备名称</label>
+                            <input type="text" class="form-control" id="equip-equipmentName" maxlength="100" placeholder="如 1 号开片电子秤">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="equip-equipmentType">设备类型</label>
+                            <input type="text" class="form-control" id="equip-equipmentType" list="equip-type-list" maxlength="50" placeholder="选择或输入类型">
+                            <datalist id="equip-type-list">
+                                <option value="PAD"></option>
+                                <option value="电子秤"></option>
+                                <option value="条码打印机"></option>
+                                <option value="扫码枪"></option>
+                                <option value="读卡器"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="equip-spec">规格型号</label>
+                            <input type="text" class="form-control" id="equip-spec" maxlength="100" placeholder="选填">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="equip-orgId">安装位置（工位）</label>
+                            <select class="form-select" id="equip-orgId"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="equip-purchaseDate">购置日期</label>
+                            <input type="date" class="form-control" id="equip-purchaseDate">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="equip-status">设备状态</label>
+                            <select class="form-select" id="equip-status"></select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="equip-remark">备注</label>
+                            <textarea class="form-control" id="equip-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-equip"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('eqm:equipment:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('eqm:equipment:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('eqm:equipment:delete')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/equipment/equipment.js}"></script>
+</body>
+</html>

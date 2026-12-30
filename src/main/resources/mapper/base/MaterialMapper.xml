@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.base.mapper.MaterialMapper">
+
+    <sql id="materialColumns">
+        material_id, material_code, material_name, material_type, spec, unit, shelf_life_days,
+        safety_stock, status, remark, create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="selectMaterialList" parameterType="com.aquames.module.base.dto.MaterialQueryDTO"
+            resultType="com.aquames.module.base.entity.BasMaterial">
+        SELECT <include refid="materialColumns"/>
+        FROM bas_material
+        <where>
+            <if test="materialCode != null and materialCode != ''">
+                AND material_code LIKE CONCAT('%', #{materialCode}, '%')
+            </if>
+            <if test="materialName != null and materialName != ''">
+                AND material_name LIKE CONCAT('%', #{materialName}, '%')
+            </if>
+            <if test="materialType != null">
+                AND material_type = #{materialType}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY material_type ASC, material_code ASC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.base.entity.BasMaterial">
+        SELECT <include refid="materialColumns"/>
+        FROM bas_material WHERE material_id = #{materialId}
+    </select>
+
+    <select id="selectOptions" resultType="com.aquames.module.base.entity.BasMaterial">
+        SELECT material_id, material_code, material_name, material_type, spec, unit, status
+        FROM bas_material
+        <where>
+            <if test="materialType != null">
+                AND material_type = #{materialType}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY material_code ASC
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM bas_material
+        WHERE material_code = #{materialCode}
+        <if test="excludeId != null">
+            AND material_id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.base.entity.BasMaterial"
+            useGeneratedKeys="true" keyProperty="materialId">
+        INSERT INTO bas_material
+        (material_code, material_name, material_type, spec, unit, shelf_life_days, safety_stock, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{materialCode}, #{materialName}, #{materialType}, #{spec}, #{unit}, #{shelfLifeDays}, #{safetyStock}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.base.entity.BasMaterial">
+        UPDATE bas_material
+        SET material_code = #{materialCode},
+            material_name = #{materialName},
+            material_type = #{materialType},
+            spec = #{spec},
+            unit = #{unit},
+            shelf_life_days = #{shelfLifeDays},
+            safety_stock = #{safetyStock},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE material_id = #{materialId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM bas_material WHERE material_id = #{materialId}
+    </delete>
+
+    <select id="countBomProductRef" resultType="int">
+        SELECT COUNT(*) FROM bas_bom WHERE product_id = #{materialId}
+    </select>
+
+    <select id="countBomItemRef" resultType="int">
+        SELECT COUNT(*) FROM bas_bom_item WHERE material_id = #{materialId}
+    </select>
+
+    <select id="countBatchRef" resultType="int">
+        SELECT COUNT(*) FROM inv_batch WHERE material_id = #{materialId}
+    </select>
+
+    <select id="countTransactionRef" resultType="int">
+        SELECT COUNT(*) FROM inv_transaction WHERE material_id = #{materialId}
+    </select>
+
+    <select id="countOtherRef" resultType="int">
+        SELECT (SELECT COUNT(*) FROM prod_order WHERE product_id = #{materialId})
+             + (SELECT COUNT(*) FROM prod_work_order WHERE product_id = #{materialId})
+             + (SELECT COUNT(*) FROM prod_wo_material WHERE material_id = #{materialId})
+             + (SELECT COUNT(*) FROM prc_route WHERE product_id = #{materialId})
+    </select>
+</mapper>

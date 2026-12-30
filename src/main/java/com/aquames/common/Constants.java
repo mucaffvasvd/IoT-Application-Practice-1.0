@@ -91,4 +91,19 @@ public final class Constants {
     public static final int COLLECT_TYPE_CARD = 1;
     public static final int COLLECT_TYPE_WEIGHT = 2;
     public static final int COLLECT_TYPE_COUNT = 3;
+
+    /* ---------------- 基础资料状态 ---------------- */
+    /** 物料状态：0 停用 / 1 启用 */
+    public static final int MATERIAL_DISABLED = 0;
+    public static final int MATERIAL_ENABLED = 1;
+    /** BOM 状态：0 草稿 / 1 启用 / 2 停用 */
+    public static final int BOM_DRAFT = 0;
+    public static final int BOM_ENABLED = 1;
+    public static final int BOM_DISABLED = 2;
+    /** 员工在职状态：0 在职 / 1 离职 */
+    public static final int EMP_ON_JOB = 0;
+    public static final int EMP_LEFT = 1;
+    /** 组织类型：1 企业 / 2 工厂 / 3 车间 / 4 产线 / 5 工站 / 6 工位 */
+    public static final int ORG_TYPE_ENTERPRISE = 1;
+    public static final int ORG_TYPE_WORKSTATION = 6;
 }

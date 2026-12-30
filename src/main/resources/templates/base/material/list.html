@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('物料产品')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-box-seam me-1 text-primary"></i>物料产品</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-mat" th:if="${loginUser.hasPerm('base:material:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增物料
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-materialCode">物料编码</label>
+                            <input type="text" class="form-control form-control-sm" id="q-materialCode" placeholder="编码关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-3">
+                            <label class="form-label" for="q-materialName">物料名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-materialName" placeholder="名称关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-materialType">物料类型</label>
+                            <select class="form-select form-select-sm" id="q-materialType"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">状态</label>
+                            <select class="form-select form-select-sm" id="q-status">
+                                <option value="">全部</option>
+                                <option value="1">启用</option>
+                                <option value="0">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-3 d-flex gap-2 justify-content-lg-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>物料编码</th>
+                            <th>物料名称</th>
+                            <th>物料类型</th>
+                            <th>规格</th>
+                            <th>单位</th>
+                            <th>保质期(天)</th>
+                            <th>安全库存</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="mat-tbody">
+                        <tr><td colspan="10" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="mat-total"></div>
+                    <nav id="mat-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade aq-modal" id="mat-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mat-modal-title">新增物料</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="mat-form" onsubmit="return false;">
+                    <input type="hidden" id="mat-materialId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="mat-materialCode">物料编码</label>
+                            <input type="text" class="form-control" id="mat-materialCode" maxlength="32" placeholder="如 MP002 / RM003">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="mat-materialName">物料名称</label>
+                            <input type="text" class="form-control" id="mat-materialName" maxlength="100" placeholder="物料名称">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="mat-materialType">物料类型</label>
+                            <select class="form-select" id="mat-materialType"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="mat-unit">计量单位</label>
+                            <input type="text" class="form-control" id="mat-unit" maxlength="10" placeholder="如 kg / 袋 / 个">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="mat-status">状态</label>
+                            <select class="form-select" id="mat-status">
+                                <option value="1">启用</option>
+                                <option value="0">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="mat-spec">规格</label>
+                            <input type="text" class="form-control" id="mat-spec" maxlength="100" placeholder="选填，如 500g/袋">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="mat-shelfLifeDays">保质期(天)</label>
+                            <input type="number" class="form-control" id="mat-shelfLifeDays" min="0" step="1" placeholder="选填">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="mat-safetyStock">安全库存</label>
+                            <input type="number" class="form-control" id="mat-safetyStock" min="0" step="0.0001" value="0">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="mat-remark">备注</label>
+                            <textarea class="form-control" id="mat-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-mat"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('base:material:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('base:material:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('base:material:delete')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/base/material.js}"></script>
+</body>
+</html>
