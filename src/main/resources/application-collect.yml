@@ -1,0 +1,26 @@
+# 数据采集模块配置（W13 使用）
+# 启动时加 --spring.profiles.active=collect 可加载本文件
+aquames:
+  collect:
+    # 是否启用定时轮询采集（false 时只保留手工补录 / CSV 回放）
+    enabled: false
+    poll-interval-ms: 2000
+    serial:
+      port: COM1
+      baud-rate: 9600
+      data-bits: 8
+      stop-bits: 1
+      parity: none
+    slaves:
+      - type: card
+        slave-id: 1
+        register-addr: 0
+        register-count: 10
+      - type: weight
+        slave-id: 2
+        register-addr: 0
+        register-count: 1
+      - type: count
+        slave-id: 3
+        register-addr: 0
+        register-count: 1

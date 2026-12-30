@@ -1,0 +1,46 @@
+package com.aquames.framework.interceptor;
+
+import com.aquames.common.Constants;
+import com.aquames.common.Result;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
+
+/**
+ * 登录拦截器：未登录的页面请求重定向到 /login，Ajax/JSON 请求返回 401 Result。
+ */
+@Component
+public class LoginInterceptor implements HandlerInterceptor {
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute(Constants.SESSION_USER) != null) {
+            return true;
+        }
+        if (isAjaxRequest(request)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setCharacterEncoding("UTF-8");
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write(OBJECT_MAPPER.writeValueAsString(Result.fail(401, "未登录或会话已超时，请重新登录")));
+        } else {
+            response.sendRedirect(request.getContextPath() + "/login");
+        }
+        return false;
+    }
+
+    private boolean isAjaxRequest(HttpServletRequest request) {
+        String requestedWith = request.getHeader("X-Requested-With");
+        if ("XMLHttpRequest".equalsIgnoreCase(requestedWith)) {
+            return true;
+        }
+        String accept = request.getHeader("Accept");
+        return accept != null && accept.contains("application/json");
+    }
+}

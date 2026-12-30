@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>登录 - AquaMES</title>
+    <link rel="stylesheet" th:href="@{/lib/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="aquames-login-page">
+<div class="container">
+    <div class="row justify-content-center align-items-center min-vh-100">
+        <div class="col-md-6 col-lg-5 col-xl-4">
+            <div class="card shadow-lg border-0 aquames-login-card">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="aquames-logo mb-3"><i class="bi bi-droplet-half"></i></div>
+                        <h1 class="h3 fw-bold mb-1">AquaMES</h1>
+                        <div class="text-muted small">水产品加工 MES 生产执行管理系统</div>
+                    </div>
+
+                    <div th:if="${error}" class="alert alert-danger py-2 small" role="alert" th:text="${error}"></div>
+
+                    <form th:action="@{/login}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label" for="username">账号</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                <input type="text" class="form-control" id="username" name="username"
+                                       th:value="${username}" placeholder="请输入登录账号" autocomplete="username" required autofocus>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label" for="password">密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                <input type="password" class="form-control" id="password" name="password"
+                                       placeholder="请输入登录密码" autocomplete="current-password" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2">登 录</button>
+                    </form>
+
+                    <div class="text-center text-muted small mt-4">AquaMES V1.0 · 工程骨架（W06）</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

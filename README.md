@@ -1,0 +1,116 @@
+# AquaMES 水产品加工 MES 生产执行管理系统
+
+《物联网应用系统实践2》课程项目（河北工业大学 物联网工程）。本仓库为**代码工程**，对应《项目开发计划书》W06 及之后的开发工作。
+
+## 1. 当前进度
+
+- [x] W06 环境与仓库：JDK 8 / Maven / IDEA / MySQL / Git 仓库 / Spring Boot 2.7 工程骨架
+- [ ] 01～08 数据库脚本（36 表 / 5 视图 / 2 触发器 / 初始化数据）
+- [ ] W07 公共平台（RBAC、登录、菜单权限、数据字典、操作日志）
+- [ ] W08 基础资料 / BOM
+- [ ] W09 工艺管理
+- [ ] W10 生产管理（订单 → 工单 → 派工/上岗/报工）
+- [ ] W11 质量管理
+- [ ] W12 设备管理
+- [ ] W13 数据采集（Modbus 仿真 / CSV 回放 / 手工补录）
+- [ ] W14 统计与追溯
+- [ ] W16 集成联调
+
+## 2. 开发环境（本机已配置）
+
+| 组件 | 版本 | 安装位置 | 说明 |
+|---|---|---|---|
+| JDK | Temurin 8 (1.8.0_514) | `D:\dev\jdk8` | 用户环境变量 `JAVA_HOME=D:\dev\jdk8`；`D:\dev\jdk8\bin` 已加入用户 PATH |
+| Maven | 3.9.16 | `D:\dev\apache-maven-3.9.16` | 阿里云镜像，本地仓库 `D:\maven\repository`；用户变量 `MAVEN_HOME` |
+| IDEA | IntelliJ IDEA Community 2025.3 | `D:\dev\idea`（见下） | 首次打开选择工程根目录 `AquaMES`，Project SDK 选 `D:\dev\jdk8` |
+| MySQL | 8.4.9（服务名 `MySQL`，端口 3306） | `D:\MySQL\server` | 库 `aquames`，字符集 `utf8mb4 / utf8mb4_general_ci` |
+| 数据库账号 | `aquames` / `aquames123` | 仅本地开发用 | 只对 `aquames.*` 有权限；正式部署请改密并写入 `application-local.yml` |
+| Git | 2.55 | 系统安装 | 分支 `main`（稳定）/ `dev`（集成）/ `feature/Wxx-*` |
+
+> 说明：系统里还装有 JDK 25（Oracle javapath），`java -version` 在普通命令行里可能仍显示 25，不要用它编译本项目。Maven 会读取用户变量 `JAVA_HOME` 使用 JDK 8；IDEA 里手动把 Project SDK 设为 `D:\dev\jdk8`；命令行启动请用根目录的 `run.bat`。
+
+### 首次启动
+
+```bat
+:: 方式一：双击 / 命令行运行（已固定 JAVA_HOME 与 Maven 路径）
+run.bat
+
+:: 方式二：自己先设好 JAVA_HOME 后
+mvn spring-boot:run
+
+:: 方式三：IDEA 打开工程根目录，运行 com.aquames.AquaMesApplication
+```
+
+启动后访问 <http://localhost:8080/login>（当前为骨架占位页，W07 接入真实登录）。
+也可访问 <http://localhost:8080/>，未登录会被重定向到登录页。
+
+### 建库 SQL（已执行）
+
+```sql
+CREATE DATABASE IF NOT EXISTS aquames DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE USER IF NOT EXISTS 'aquames'@'localhost' IDENTIFIED BY 'aquames123';
+CREATE USER IF NOT EXISTS 'aquames'@'%' IDENTIFIED BY 'aquames123';
+GRANT ALL PRIVILEGES ON aquames.* TO 'aquames'@'localhost';
+GRANT ALL PRIVILEGES ON aquames.* TO 'aquames'@'%';
+FLUSH PRIVILEGES;
+```
+
+## 3. 目录结构
+
+```text
+AquaMES
+├── pom.xml                       Spring Boot 2.7.18 + MyBatis 2.3.2 + PageHelper 1.4.7 + Druid 1.2.23 + mysql-connector-j 8.3.0
+├── run.bat                       开发启动脚本（固定 JDK 8）
+├── src/main/java/com/aquames
+│   ├── AquaMesApplication.java
+│   ├── common/                   Result、PageResult、BaseEntity、BusinessException、Constants、DateUtils
+│   ├── framework/
+│   │   ├── annotation/           @RequiresPerm
+│   │   ├── config/               WebMvcConfig、MybatisConfig
+│   │   ├── exception/            GlobalExceptionHandler
+│   │   ├── interceptor/          LoginInterceptor、PermissionInterceptor
+│   │   └── security/             LoginUser、SecurityUtils
+│   └── module/
+│       └── system/               system 包（后续 base / inventory / process / production / quality / equipment / collection / statistics）
+│           ├── aspect/           LogAspect（待 W07 接入 sys_oper_log）
+│           ├── controller/       AuthController（骨架占位）
+│           ├── service/          待建
+│           ├── mapper/           待建（接口加 @Mapper，XML 放 resources/mapper/<模块>/）
+│           ├── entity/           待建
+│           ├── dto/              待建
+│           └── vo/               待建
+├── src/main/resources
+│   ├── application.yml           数据源、MyBatis、PageHelper、Thymeleaf、日志
+│   ├── application-collect.yml   数据采集配置（--spring.profiles.active=collect 加载）
+│   ├── mapper/                   MyBatis XML（按模块建子目录）
+│   ├── static/
+│   │   ├── css/app.css
+│   │   ├── js/
+│   │   └── lib/                  bootstrap 5.3.3 / bootstrap-icons 1.11.3 / jquery 3.7.1 / echarts 5.5.1（本地化，断网可用）
+│   └── templates/
+│       ├── login.html            登录页
+│       └── layout/               main.html（head/topbar 片段）、menu.html（菜单片段）
+└── src/test/java/com/aquames     AquaMesApplicationTests（上下文冒烟测试）
+```
+
+## 4. 编码约束（摘自《设计规格说明书》）
+
+- 根包 `com.aquames`；业务包 `com.aquames.module.<域>.<层>`，层固定为 controller / service / mapper / entity / dto / vo。
+- 类名：`XxxController`、`XxxService`、`XxxServiceImpl`、`XxxMapper`、`Xxx`（实体）、`XxxQueryDTO`、`XxxSaveDTO`、`XxxVO`、`XxxVOList`。
+- URL：页面 `/模块/实体/动作`（kebab-case），JSON `/api/模块/实体/动作`；统一返回 `Result{code,message,data}`，分页 `PageResult{total,pageNum,pageSize,list}`。
+- 表名 `模块前缀_实体`，字段 snake_case；状态值用整数并在 `Constants` 中定义。
+- 密码 BCrypt 存储（`spring-security-crypto` 已引入）；禁止明文密码、禁止拼接 SQL（统一 `#{}`）。
+- 关键操作加 `@RequiresPerm("模块:实体:动作")`（如 `prod:wo:publish`）；登录后写入 Session（`Constants.SESSION_USER`）。
+- 数据库脚本顺序：`01_schema_sys.sql` → `02_schema_base.sql` → `03_schema_inventory.sql` → `04_schema_process.sql` → `05_schema_production.sql` → `06_schema_quality.sql` → `07_schema_equipment.sql` → `08_init_data.sql`（视图/触发器随对应模块脚本或统一放 `09_views_triggers.sql`，**待定稿后写入 `db/` 目录**）。
+
+## 5. Git 规范
+
+- 分支：`main`（稳定可演示）/ `dev`（日常集成）/ `feature/Wxx-模块名`（功能分支，合并前 rebase dev）。
+- 提交信息：`类型(模块): 简述 [W编号]`，如 `feat(production): 工单创建与库存 FIFO 扣减 [W10]`。类型：feat / fix / docs / style / refactor / test / chore。
+- 每次提交只做一件事；数据库脚本变更与对应代码同一次提交；不提交 `target/`、`.idea/`、本地密码。
+
+## 6. 已知待确认口径（开工前拍板）
+
+1. 库存扣减时机：按设计 2.2.2 在建草稿工单时同一事务内 FIFO 扣减；发布时只再校验。`prod_order.order_status` 在创建草稿后置 1。
+2. `eqm_repair_order.fault_id` 不建唯一索引（允许改派后同故障单有多张维修单）。
+3. `bas_bom.product_id`、`bas_bom_item.bom_id`、`prc_route.product_id`、`prc_route_process.route_id`、`prod_wo_material.wo_id`、`prod_wo_process.wo_id` 的“唯一”均为**复合唯一**，以表后的索引清单为准。
