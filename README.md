@@ -5,7 +5,7 @@
 ## 1. 当前进度
 
 - [x] W06 环境与仓库：JDK 8 / Maven / IDEA / MySQL / Git 仓库 / Spring Boot 2.7 工程骨架
-- [ ] 01～08 数据库脚本（36 表 / 5 视图 / 2 触发器 / 初始化数据）
+- [x] 01～08 数据库脚本（36 表 / 5 视图 / 2 触发器 / 初始化数据），位于 `db/`，已在本机 MySQL 执行验证（2026-12-30）
 - [ ] W07 公共平台（RBAC、登录、菜单权限、数据字典、操作日志）
 - [ ] W08 基础资料 / BOM
 - [ ] W09 工艺管理
@@ -61,6 +61,7 @@ FLUSH PRIVILEGES;
 AquaMES
 ├── pom.xml                       Spring Boot 2.7.18 + MyBatis 2.3.2 + PageHelper 1.4.7 + Druid 1.2.23 + mysql-connector-j 8.3.0
 ├── run.bat                       开发启动脚本（固定 JDK 8）
+├── db/                           数据库脚本：01～08 + run_all.bat + README.md
 ├── src/main/java/com/aquames
 │   ├── AquaMesApplication.java
 │   ├── common/                   Result、PageResult、BaseEntity、BusinessException、Constants、DateUtils
@@ -101,7 +102,7 @@ AquaMES
 - 表名 `模块前缀_实体`，字段 snake_case；状态值用整数并在 `Constants` 中定义。
 - 密码 BCrypt 存储（`spring-security-crypto` 已引入）；禁止明文密码、禁止拼接 SQL（统一 `#{}`）。
 - 关键操作加 `@RequiresPerm("模块:实体:动作")`（如 `prod:wo:publish`）；登录后写入 Session（`Constants.SESSION_USER`）。
-- 数据库脚本顺序：`01_schema_sys.sql` → `02_schema_base.sql` → `03_schema_inventory.sql` → `04_schema_process.sql` → `05_schema_production.sql` → `06_schema_quality.sql` → `07_schema_equipment.sql` → `08_init_data.sql`（视图/触发器随对应模块脚本或统一放 `09_views_triggers.sql`，**待定稿后写入 `db/` 目录**）。
+- 数据库脚本（`db/`，执行顺序）：`01_schema_sys.sql` → `02_schema_base.sql` → `03_schema_inv_prc.sql` → `04_schema_prod.sql` → `05_schema_qms_eqm_col.sql` → `06_view.sql` → `07_trigger.sql` → `08_init_data.sql`；一键执行用 `db\run_all.bat`，说明见 `db/README.md`。
 
 ## 5. Git 规范
 
