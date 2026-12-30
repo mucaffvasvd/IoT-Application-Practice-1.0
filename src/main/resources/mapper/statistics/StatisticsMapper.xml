@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.statistics.mapper.StatisticsMapper">
+
+    <!-- ==================== 1. 切片成品率 v_emp_yield ==================== -->
+    <select id="selectYieldList" parameterType="com.aquames.module.statistics.dto.YieldQueryDTO"
+            resultType="com.aquames.module.statistics.vo.YieldVO">
+        SELECT emp_id, emp_no, emp_name, wo_id, wo_no, report_date,
+               total_pieces, good_pieces, defect_pieces, yield_rate
+        FROM v_emp_yield
+        <where>
+            <if test="startDate != null and startDate != ''">
+                AND report_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND report_date &lt;= #{endDate}
+            </if>
+            <if test="empId != null">
+                AND emp_id = #{empId}
+            </if>
+            <if test="woId != null">
+                AND wo_id = #{woId}
+            </if>
+        </where>
+        ORDER BY report_date, wo_id, emp_no
+    </select>
+
+    <!-- ==================== 2. 工单进度 v_wo_progress ==================== -->
+    <sql id="woProgressWhere">
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="orderNo != null and orderNo != ''">
+                AND order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND product_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="woStatus != null">
+                AND wo_status = #{woStatus}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectWoProgressList" parameterType="com.aquames.module.statistics.dto.WoProgressQueryDTO"
+            resultType="com.aquames.module.statistics.vo.WoProgressVO">
+        SELECT wo_id, wo_no, order_no, product_name, plan_qty, finished_qty, qualified_qty,
+               progress_rate, process_total, process_done, wo_status, plan_end_time
+        FROM v_wo_progress
+        <include refid="woProgressWhere"/>
+        ORDER BY wo_id
+    </select>
+
+    <select id="selectWoProgressSummary" parameterType="com.aquames.module.statistics.dto.WoProgressQueryDTO"
+            resultType="com.aquames.module.statistics.vo.WoProgressSummaryVO">
+        SELECT COUNT(*) AS total_wo,
+               IFNULL(SUM(CASE WHEN wo_status = 2 THEN 1 ELSE 0 END), 0) AS producing_count,
+               IFNULL(SUM(CASE WHEN wo_status = 3 THEN 1 ELSE 0 END), 0) AS completed_count,
+               IFNULL(SUM(plan_qty), 0) AS total_plan_qty,
+               IFNULL(SUM(finished_qty), 0) AS total_finished_qty,
+               ROUND(AVG(progress_rate), 2) AS avg_progress
+        FROM v_wo_progress
+        <include refid="woProgressWhere"/>
+    </select>
+
+    <!-- ==================== 3. 物料库存汇总 v_material_stock ==================== -->
+    <sql id="stockWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (material_code LIKE CONCAT('%', #{keyword}, '%') OR material_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="stockFlag != null and stockFlag != ''">
+                AND stock_flag = #{stockFlag}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectMaterialStockList" parameterType="com.aquames.module.statistics.dto.StockQueryDTO"
+            resultType="com.aquames.module.statistics.vo.MaterialStockVO">
+        SELECT material_id, material_code, material_name, spec, unit, safety_stock, batch_count,
+               total_available, earliest_in_time, nearest_expiry, stock_flag
+        FROM v_material_stock
+        <include refid="stockWhere"/>
+        ORDER BY material_code
+    </select>
+
+    <select id="selectMaterialStockSummary" parameterType="com.aquames.module.statistics.dto.StockQueryDTO"
+            resultType="com.aquames.module.statistics.vo.StockSummaryVO">
+        SELECT COUNT(*) AS material_count,
+               IFNULL(SUM(CASE WHEN stock_flag = '低于安全库存' THEN 1 ELSE 0 END), 0) AS low_stock_count,
+               IFNULL(SUM(batch_count), 0) AS batch_count
+        FROM v_material_stock
+        <include refid="stockWhere"/>
+    </select>
+
+    <!-- ==================== 4. 订单工单汇总 v_order_wo_summary ==================== -->
+    <sql id="orderSummaryWhere">
+        <where>
+            <if test="orderNo != null and orderNo != ''">
+                AND order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND product_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="orderStatus != null">
+                AND order_status = #{orderStatus}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectOrderSummaryList" parameterType="com.aquames.module.statistics.dto.OrderSummaryQueryDTO"
+            resultType="com.aquames.module.statistics.vo.OrderSummaryVO">
+        SELECT order_id, order_no, product_name, order_qty, delivery_date, order_status,
+               wo_count, active_wo_count, total_plan_qty, total_finished_qty, avg_progress
+        FROM v_order_wo_summary
+        <include refid="orderSummaryWhere"/>
+        ORDER BY order_id
+    </select>
+
+    <select id="selectOrderSummaryStats" parameterType="com.aquames.module.statistics.dto.OrderSummaryQueryDTO"
+            resultType="com.aquames.module.statistics.vo.OrderStatsVO">
+        SELECT COUNT(*) AS order_count,
+               IFNULL(SUM(CASE WHEN order_status = 2 THEN 1 ELSE 0 END), 0) AS producing_count,
+               IFNULL(SUM(CASE WHEN order_status = 3 THEN 1 ELSE 0 END), 0) AS completed_count,
+               IFNULL(SUM(order_qty), 0) AS total_order_qty,
+               IFNULL(SUM(total_finished_qty), 0) AS total_finished_qty,
+               ROUND(AVG(avg_progress), 2) AS avg_progress
+        FROM v_order_wo_summary
+        <include refid="orderSummaryWhere"/>
+    </select>
+
+    <!-- ==================== 5. 残次品汇总 v_defect_summary ==================== -->
+    <sql id="defectSummaryWhere">
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND product_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="processName != null and processName != ''">
+                AND process_name LIKE CONCAT('%', #{processName}, '%')
+            </if>
+            <if test="defectType != null and defectType != ''">
+                AND defect_type = #{defectType}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectDefectSummaryList" parameterType="com.aquames.module.statistics.dto.DefectSummaryQueryDTO"
+            resultType="com.aquames.module.statistics.vo.DefectSummaryVO">
+        SELECT wo_id, wo_no, product_name, process_id, process_name, defect_type,
+               defect_qty_total, record_count, latest_report_time
+        FROM v_defect_summary
+        <include refid="defectSummaryWhere"/>
+        ORDER BY latest_report_time DESC, wo_id, process_id, defect_type
+    </select>
+
+    <select id="selectDefectSummaryStats" parameterType="com.aquames.module.statistics.dto.DefectSummaryQueryDTO"
+            resultType="com.aquames.module.statistics.vo.DefectStatsVO">
+        SELECT IFNULL(SUM(defect_qty_total), 0) AS total_defect_qty,
+               IFNULL(SUM(record_count), 0) AS record_count,
+               COUNT(DISTINCT wo_id) AS wo_count,
+               COUNT(DISTINCT defect_type) AS defect_type_count
+        FROM v_defect_summary
+        <include refid="defectSummaryWhere"/>
+    </select>
+
+    <!-- ==================== 6. 人员绩效基础统计 ==================== -->
+    <select id="selectPerformanceList" parameterType="com.aquames.module.statistics.dto.PerformanceQueryDTO"
+            resultType="com.aquames.module.statistics.vo.PerformanceVO">
+        SELECT e.emp_id, e.emp_no, e.emp_name, e.post, e.org_id, o.org_name,
+               (SELECT COUNT(*) FROM prod_attendance a
+                 WHERE a.emp_id = e.emp_id
+                 <if test="startDate != null and startDate != ''">
+                   AND a.on_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND a.on_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS attendance_count,
+               (SELECT COUNT(*) FROM prod_attendance a
+                 WHERE a.emp_id = e.emp_id AND a.status = 0 AND a.off_time IS NULL
+                 <if test="startDate != null and startDate != ''">
+                   AND a.on_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND a.on_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS working_count,
+               (SELECT IFNULL(ROUND(SUM(CASE WHEN a.work_hours IS NOT NULL THEN a.work_hours
+                                             ELSE TIMESTAMPDIFF(SECOND, a.on_time, IFNULL(a.off_time, NOW())) / 3600 END), 2), 0)
+                  FROM prod_attendance a
+                 WHERE a.emp_id = e.emp_id
+                 <if test="startDate != null and startDate != ''">
+                   AND a.on_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND a.on_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS attendance_hours,
+               (SELECT IFNULL(SUM(r.total_pieces), 0) FROM prod_report r
+                 WHERE r.emp_id = e.emp_id
+                 <if test="startDate != null and startDate != ''">
+                   AND r.report_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND r.report_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS total_pieces,
+               (SELECT IFNULL(SUM(r.good_pieces), 0) FROM prod_report r
+                 WHERE r.emp_id = e.emp_id
+                 <if test="startDate != null and startDate != ''">
+                   AND r.report_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND r.report_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS good_pieces,
+               (SELECT IFNULL(SUM(r.defect_pieces), 0) FROM prod_report r
+                 WHERE r.emp_id = e.emp_id
+                 <if test="startDate != null and startDate != ''">
+                   AND r.report_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND r.report_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS defect_pieces,
+               (SELECT IFNULL(SUM(d.defect_qty), 0) FROM qms_defect d
+                 WHERE d.emp_id = e.emp_id
+                 <if test="startDate != null and startDate != ''">
+                   AND d.report_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+                 </if>
+                 <if test="endDate != null and endDate != ''">
+                   AND d.report_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+                 </if>
+               ) AS defect_qty
+        FROM bas_employee e
+        LEFT JOIN bas_organization o ON e.org_id = o.org_id
+        WHERE e.status = 0
+        <if test="empKeyword != null and empKeyword != ''">
+            AND (e.emp_no LIKE CONCAT('%', #{empKeyword}, '%') OR e.emp_name LIKE CONCAT('%', #{empKeyword}, '%'))
+        </if>
+        <if test="orgId != null">
+            AND e.org_id = #{orgId}
+        </if>
+        ORDER BY e.emp_no
+    </select>
+
+    <!-- ==================== 7. 工单质量追溯 ==================== -->
+    <select id="selectWorkOrderTrace" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO">
+        SELECT w.wo_id, w.wo_no, w.order_id, o.order_no, o.customer_name,
+               w.product_id, m.material_code AS product_code, m.material_name AS product_name,
+               w.bom_id, b.bom_code, b.bom_name, w.route_id, r.route_code, r.route_name,
+               w.plan_qty, w.finished_qty, w.qualified_qty,
+               w.plan_start_time, w.plan_end_time, w.published_time, w.wo_status, w.remark
+        FROM prod_work_order w
+        JOIN prod_order o ON w.order_id = o.order_id
+        JOIN bas_material m ON w.product_id = m.material_id
+        LEFT JOIN bas_bom b ON w.bom_id = b.bom_id
+        LEFT JOIN prc_route r ON w.route_id = r.route_id
+        WHERE w.wo_no = #{woNo}
+    </select>
+
+    <select id="selectTraceMaterials" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$MaterialTrace">
+        SELECT m.material_id, m.material_code, m.material_name, m.unit,
+               wm.required_qty, wm.allocated_qty, wm.status
+        FROM prod_wo_material wm
+        JOIN bas_material m ON wm.material_id = m.material_id
+        WHERE wm.wo_id = #{woId}
+        ORDER BY wm.wom_id
+    </select>
+
+    <select id="selectTraceTransactions" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$TransactionTrace">
+        SELECT t.trans_no, b.batch_no, m.material_code, m.material_name, m.unit,
+               t.qty_change, t.qty_balance, t.trans_time, t.remark
+        FROM inv_transaction t
+        JOIN inv_batch b ON t.batch_id = b.batch_id
+        JOIN bas_material m ON t.material_id = m.material_id
+        WHERE t.biz_type = 2 AND t.biz_no = #{woNo}
+        ORDER BY t.trans_time, t.trans_id
+    </select>
+
+    <select id="selectTraceProcesses" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$ProcessTrace">
+        SELECT wp.wop_id, wp.seq_no, wp.process_id, p.process_code, p.process_name,
+               wp.plan_qty, wp.finish_qty, wp.good_qty, wp.defect_qty, wp.status,
+               wp.start_time, wp.end_time
+        FROM prod_wo_process wp
+        JOIN prc_process p ON wp.process_id = p.process_id
+        WHERE wp.wo_id = #{woId}
+        ORDER BY wp.seq_no, wp.wop_id
+    </select>
+
+    <select id="selectTraceReports" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$ReportTrace">
+        SELECT r.report_id, p.process_name, e.emp_no, e.emp_name,
+               s.org_code AS station_code, s.org_name AS station_name,
+               r.total_pieces, r.good_pieces, r.defect_pieces, r.work_hours,
+               r.source, r.report_time, r.remark
+        FROM prod_report r
+        LEFT JOIN prc_process p ON r.process_id = p.process_id
+        JOIN bas_employee e ON r.emp_id = e.emp_id
+        LEFT JOIN bas_organization s ON r.station_id = s.org_id
+        WHERE r.wo_id = #{woId}
+        ORDER BY r.report_time, r.report_id
+    </select>
+
+    <select id="selectTraceDefects" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$DefectTrace">
+        SELECT d.defect_no, d.defect_type, p.process_name, e.emp_no, e.emp_name,
+               d.defect_qty, d.handle_method, d.handle_status, d.report_time, d.remark
+        FROM qms_defect d
+        LEFT JOIN prc_process p ON d.process_id = p.process_id
+        LEFT JOIN bas_employee e ON d.emp_id = e.emp_id
+        WHERE d.wo_id = #{woId}
+        ORDER BY d.report_time, d.defect_id
+    </select>
+
+    <select id="selectTraceAbnormals" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$AbnormalTrace">
+        SELECT a.abnormal_id, a.abnormal_type, p.process_name, a.abnormal_desc,
+               f.emp_name AS finder_name, h.emp_name AS handler_name,
+               a.handle_status, a.handle_result, a.find_time, a.close_time
+        FROM qms_abnormal_process a
+        LEFT JOIN prc_process p ON a.process_id = p.process_id
+        LEFT JOIN bas_employee f ON a.finder_id = f.emp_id
+        LEFT JOIN bas_employee h ON a.handler_id = h.emp_id
+        WHERE a.wo_id = #{woId}
+        ORDER BY a.find_time, a.abnormal_id
+    </select>
+
+    <select id="selectTraceViolations" resultType="com.aquames.module.statistics.vo.WorkOrderTraceVO$ViolationTrace">
+        SELECT v.violation_id, v.violation_type, v.violation_desc,
+               s.org_name AS station_name, e.emp_name AS emp_name, rec.emp_name AS recorder_name,
+               v.handle_result, v.status, v.violation_time
+        FROM qms_violation v
+        LEFT JOIN bas_organization s ON v.station_id = s.org_id
+        LEFT JOIN bas_employee e ON v.emp_id = e.emp_id
+        LEFT JOIN bas_employee rec ON v.recorder_id = rec.emp_id
+        WHERE v.wo_id = #{woId}
+        ORDER BY v.violation_time, v.violation_id
+    </select>
+
+    <!-- ==================== 8. 批次追溯 ==================== -->
+    <select id="selectBatchTrace" resultType="com.aquames.module.statistics.vo.BatchTraceVO">
+        SELECT b.batch_id, b.batch_no, m.material_code, m.material_name, m.unit,
+               b.warehouse, b.qty_in, b.qty_available, b.in_time, b.expiry_date,
+               b.status, b.supplier, b.remark
+        FROM inv_batch b
+        JOIN bas_material m ON b.material_id = m.material_id
+        WHERE b.batch_no = #{batchNo}
+    </select>
+
+    <select id="selectBatchTransactions" resultType="com.aquames.module.statistics.vo.BatchTraceVO$TransactionItem">
+        SELECT t.trans_id, t.trans_no, t.biz_type, t.biz_no, t.qty_change, t.qty_balance,
+               t.trans_time, e.emp_name AS oper_name, t.remark
+        FROM inv_transaction t
+        LEFT JOIN bas_employee e ON t.operator_id = e.emp_id
+        WHERE t.batch_id = #{batchId}
+        ORDER BY t.trans_time, t.trans_id
+    </select>
+
+    <select id="selectBatchWorkOrders" resultType="com.aquames.module.statistics.vo.BatchTraceVO$RelatedWorkOrder">
+        SELECT w.wo_id, w.wo_no, o.order_no, pm.material_name AS product_name,
+               w.wo_status, ABS(t.qty_change) AS qty_used, t.trans_time
+        FROM inv_transaction t
+        JOIN prod_work_order w ON t.biz_no = w.wo_no
+        JOIN prod_order o ON w.order_id = o.order_id
+        JOIN bas_material pm ON w.product_id = pm.material_id
+        WHERE t.batch_id = #{batchId} AND t.biz_type = 2
+        ORDER BY t.trans_time, w.wo_no
+    </select>
+
+</mapper>

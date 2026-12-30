@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('订单工单汇总')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-clipboard-data me-1 text-primary"></i>订单工单汇总</h2>
+                <span class="small text-muted">按订单汇总工单数量与生产完成情况（视图 v_order_wo_summary）</span>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orderNo">订单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-orderNo" placeholder="如 PO2026">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-productName">产品名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-productName" placeholder="如 烤鱼片">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orderStatus">订单状态</label>
+                            <select class="form-select form-select-sm" id="q-orderStatus"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-12 col-lg-6 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">订单总数</div><div class="aq-kpi-value" id="kpi-total">-</div></div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">生产中</div><div class="aq-kpi-value text-primary" id="kpi-producing">-</div></div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">已完成</div><div class="aq-kpi-value text-success" id="kpi-completed">-</div></div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">订单数量合计</div><div class="aq-kpi-value" id="kpi-order-qty">-</div></div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">完工数量合计</div><div class="aq-kpi-value" id="kpi-finished">-</div></div>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">平均完工率</div><div class="aq-kpi-value text-primary" id="kpi-avg">-</div></div>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body">
+                    <div class="fw-semibold mb-2"><i class="bi bi-bar-chart me-1 text-primary"></i>各订单数量与完工情况</div>
+                    <div id="order-chart" class="aq-chart-box"></div>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table align-middle">
+                        <thead>
+                        <tr>
+                            <th>订单号</th>
+                            <th>产品</th>
+                            <th class="text-end">订单数量</th>
+                            <th>交货日期</th>
+                            <th>订单状态</th>
+                            <th class="text-end">工单数</th>
+                            <th class="text-end">有效工单数</th>
+                            <th class="text-end">计划合计</th>
+                            <th class="text-end">完工合计</th>
+                            <th style="min-width:150px;">平均完工率</th>
+                        </tr>
+                        </thead>
+                        <tbody id="order-tbody">
+                        <tr><td colspan="10" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="order-total"></div>
+                    <nav id="order-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/lib/echarts/echarts.min.js}"></script>
+<script th:src="@{/js/statistics/orderSummary.js}"></script>
+</body>
+</html>

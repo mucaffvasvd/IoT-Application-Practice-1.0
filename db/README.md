@@ -18,6 +18,7 @@
 
 > 数据库结构口径（2026-12-30 已拍板）：库存扣减在**发布时**执行；`eqm_repair_order.fault_id` 改为普通索引 `idx_eqm_repair_fault`；复合唯一与索引清单一致。
 > W13 数据采集直接复用既有 `col_record` 表、`collect_*` 字典与 `col:*` 菜单权限，未改动 01～08 脚本（采集记录 5 条种子数据仍由 `08_init_data.sql` 写入）。
+> W14 统计与追溯直接读取既有 5 个视图及业务表（`prod_attendance`/`prod_report`/`qms_defect` 等）完成成品率、工单进度、库存、订单汇总、残次品汇总、人员绩效与工单/批次追溯，未改动 01～08 脚本（视图定义、菜单与角色授权保持原样，演示库仍为 36 表/5 视图/2 触发器）。
 > 69 个物理外键按设计规格书 3.3 节建立实线关系；`bas_organization.parent_id`（0=根节点自关联）与 `sys_dict_data.dict_type`（逻辑关联字典类型）不建物理外键。
 
 ## 2. 执行方式
@@ -76,3 +77,4 @@ for %f in (01_schema_sys.sql 02_schema_base.sql 03_schema_inv_prc.sql 04_schema_
   - `UPDATE inv_batch SET qty_available = qty_in + 1` → `ERROR 1644 (45000): 可用数量不能大于入库数量`（数据未变）；
   - 向不存在/非 1-2-3 状态工单插入 `qms_defect` → `ERROR 1644 (45000): 残次品必须关联已发布或执行中的工单`。
 - W13 采集记录实测：重置后 `col_record` 5 条种子（id1 card 0x03E9→1001 来源1；id2 weight 0x092E→2.350kg 来源1；id3 count 0x000C→12盘 来源1；id4 weight 0x08FC→2.300kg 来源2；id5 card 1008 来源3），手工补录/CSV 回放入库后字段与来源、状态、单位一致；测试结束已重置演示库恢复 5 条种子，`eqm_equipment.equipment_id=6` 为 status=0 正常。
+- W14 统计视图实测（重置后经 `/api/statistics/*` 核对）：`v_emp_yield` 5 行（总片数 980、成品 947、综合成品率 96.63%）；`v_wo_progress` 2 行（合计计划 800/完工 480、平均完工率 68.00%）；`v_material_stock` 6 行（2 种低于安全库存、有效批次合计 8）；`v_order_wo_summary` 4 行（订单 1900、完工合计 480、平均完工率 68.00%）；`v_defect_summary` 5 行（残次 33、记录 5 条、2 张工单、2 种缺陷类型）；测试后已重置演示库，表数据与视图输出均保持种子状态。

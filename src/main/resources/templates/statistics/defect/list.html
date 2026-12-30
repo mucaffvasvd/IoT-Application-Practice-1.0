@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('残次品汇总')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-exclamation-triangle me-1 text-primary"></i>残次品汇总</h2>
+                <span class="small text-muted">按工单、工序、缺陷类型汇总残次数量（视图 v_defect_summary）</span>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-woNo">工单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-woNo" placeholder="如 WO2026">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-productName">产品名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-productName" placeholder="如 烤鱼片">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-processName">工序名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-processName" placeholder="如 开片 / 包装">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-defectType">缺陷类型</label>
+                            <input type="text" class="form-control form-control-sm" id="q-defectType" placeholder="如 破损 / 规格不符">
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">残次数量合计</div><div class="aq-kpi-value text-danger" id="kpi-qty">-</div><div class="aq-kpi-sub">各汇总行残次数量之和</div></div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">残次记录条数</div><div class="aq-kpi-value" id="kpi-records">-</div><div class="aq-kpi-sub">原始残次品上报记录数</div></div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">涉及工单数</div><div class="aq-kpi-value" id="kpi-wos">-</div><div class="aq-kpi-sub">发生残次品的工单数量</div></div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">缺陷类型数</div><div class="aq-kpi-value text-primary" id="kpi-types">-</div><div class="aq-kpi-sub">不同缺陷类型数量</div></div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-lg-5">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="fw-semibold mb-2"><i class="bi bi-pie-chart me-1 text-primary"></i>缺陷类型占比 <span class="small text-muted fw-normal">（当前页明细聚合）</span></div>
+                            <div id="defect-chart" class="aq-chart-box"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-7">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="fw-semibold mb-2"><i class="bi bi-bar-chart me-1 text-primary"></i>各汇总行残次数量 <span class="small text-muted fw-normal">（当前页明细）</span></div>
+                            <div id="defect-bar-chart" class="aq-chart-box"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table align-middle">
+                        <thead>
+                        <tr>
+                            <th>工单号</th>
+                            <th>产品</th>
+                            <th>工序</th>
+                            <th>缺陷类型</th>
+                            <th class="text-end">残次数量合计</th>
+                            <th class="text-end">记录条数</th>
+                            <th>最近上报时间</th>
+                        </tr>
+                        </thead>
+                        <tbody id="defect-tbody">
+                        <tr><td colspan="7" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="defect-total"></div>
+                    <nav id="defect-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/lib/echarts/echarts.min.js}"></script>
+<script th:src="@{/js/statistics/defect.js}"></script>
+</body>
+</html>

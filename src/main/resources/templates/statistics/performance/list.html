@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('人员绩效统计')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-people me-1 text-primary"></i>人员绩效统计</h2>
+                <span class="small text-muted">按员工汇总上岗考勤、报工产量与残次品上报情况（只读统计，不计算工资）</span>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">开始日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">结束日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-empKeyword">工号 / 姓名</label>
+                            <input type="text" class="form-control form-control-sm" id="q-empKeyword" placeholder="如 E001 / 张伟">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-orgId">组织</label>
+                            <select class="form-select form-select-sm" id="q-orgId"><option value="">全部组织</option></select>
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-info-circle me-1"></i>日期范围同时作用于考勤上岗时间、报工时间与残次品上报时间；在岗中（未下岗）的考勤上岗时长按当前时间折算，仅用于课程数据分析，不计算工资。
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">统计员工数</div><div class="aq-kpi-value" id="kpi-emp">-</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">在岗中人数</div><div class="aq-kpi-value text-primary" id="kpi-working">-</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">上岗总时长(h)</div><div class="aq-kpi-value" id="kpi-hours">-</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">整体成品率</div><div class="aq-kpi-value text-primary" id="kpi-yield">-</div><div class="aq-kpi-sub">成品片数 ÷ 总片数 × 100%</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">报工总片数</div><div class="aq-kpi-value" id="kpi-total">-</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">报工成品片数</div><div class="aq-kpi-value text-success" id="kpi-good">-</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">报工残次片数</div><div class="aq-kpi-value text-danger" id="kpi-defect">-</div></div>
+                </div>
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">上报残次品数</div><div class="aq-kpi-value text-danger" id="kpi-defect-qty">-</div><div class="aq-kpi-sub">残次品上报表 defect_qty 合计</div></div>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body">
+                    <div class="fw-semibold mb-2"><i class="bi bi-bar-chart me-1 text-primary"></i>各员工报工片数对比</div>
+                    <div id="performance-chart" class="aq-chart-box"></div>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table align-middle">
+                        <thead>
+                        <tr>
+                            <th>工号</th>
+                            <th>姓名</th>
+                            <th>岗位</th>
+                            <th>组织</th>
+                            <th class="text-end">上岗次数</th>
+                            <th class="text-end">在岗中</th>
+                            <th class="text-end">上岗时长(h)</th>
+                            <th class="text-end">总片数</th>
+                            <th class="text-end">成品片数</th>
+                            <th class="text-end">残次片数</th>
+                            <th class="text-end">上报残次品</th>
+                            <th>成品率</th>
+                        </tr>
+                        </thead>
+                        <tbody id="performance-tbody">
+                        <tr><td colspan="12" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="performance-total"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/lib/echarts/echarts.min.js}"></script>
+<script th:src="@{/js/statistics/performance.js}"></script>
+</body>
+</html>

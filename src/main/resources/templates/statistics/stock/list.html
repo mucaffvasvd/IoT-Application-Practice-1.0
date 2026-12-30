@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('物料库存统计')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-box-seam me-1 text-primary"></i>物料库存统计</h2>
+                <span class="small text-muted">按物料汇总合格且未过期批次的可用库存（视图 v_material_stock）</span>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-3">
+                            <label class="form-label" for="q-keyword">物料编码 / 名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-keyword" placeholder="如 RM001 / 冻原料鱼">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-stockFlag">库存状态</label>
+                            <select class="form-select form-select-sm" id="q-stockFlag">
+                                <option value="">全部</option>
+                                <option value="正常">正常</option>
+                                <option value="低于安全库存">低于安全库存</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-7 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-lg-4">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">物料种类数</div><div class="aq-kpi-value" id="kpi-material">-</div><div class="aq-kpi-sub">筛选范围内的物料条目</div></div>
+                </div>
+                <div class="col-6 col-lg-4">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">低于安全库存</div><div class="aq-kpi-value text-danger" id="kpi-low">-</div><div class="aq-kpi-sub">可用库存小于安全库存的物料</div></div>
+                </div>
+                <div class="col-6 col-lg-4">
+                    <div class="aq-kpi-card"><div class="aq-kpi-label">有效批次数</div><div class="aq-kpi-value text-primary" id="kpi-batch">-</div><div class="aq-kpi-sub">合格且未过期批次合计</div></div>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body">
+                    <div class="fw-semibold mb-2"><i class="bi bi-bar-chart me-1 text-primary"></i>可用库存与安全库存对比 <span class="small text-muted fw-normal">（各物料单位不同，数值仅作对照）</span></div>
+                    <div id="stock-chart" class="aq-chart-box"></div>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table align-middle">
+                        <thead>
+                        <tr>
+                            <th>物料编码</th>
+                            <th>物料名称</th>
+                            <th>规格</th>
+                            <th>单位</th>
+                            <th class="text-end">安全库存</th>
+                            <th class="text-end">有效批次数</th>
+                            <th class="text-end">可用库存合计</th>
+                            <th>最早入库时间</th>
+                            <th>最近到期日</th>
+                            <th>库存状态</th>
+                        </tr>
+                        </thead>
+                        <tbody id="stock-tbody">
+                        <tr><td colspan="10" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="stock-total"></div>
+                    <nav id="stock-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/lib/echarts/echarts.min.js}"></script>
+<script th:src="@{/js/statistics/stock.js}"></script>
+</body>
+</html>
