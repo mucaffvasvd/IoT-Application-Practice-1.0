@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.system.mapper.SysDictDataMapper">
+
+    <select id="selectDataList" parameterType="com.aquames.module.system.dto.DictDataQueryDTO"
+            resultType="com.aquames.module.system.entity.SysDictData">
+        SELECT * FROM sys_dict_data
+        <where>
+            <if test="dictType != null and dictType != ''">
+                AND dict_type = #{dictType}
+            </if>
+            <if test="dictLabel != null and dictLabel != ''">
+                AND dict_label LIKE CONCAT('%', #{dictLabel}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY dict_type ASC, dict_sort ASC, dict_code ASC
+    </select>
+
+    <select id="selectDataById" resultType="com.aquames.module.system.entity.SysDictData">
+        SELECT * FROM sys_dict_data WHERE dict_code = #{dictCode}
+    </select>
+
+    <select id="selectEnabledByType" resultType="com.aquames.module.system.entity.SysDictData">
+        SELECT d.* FROM sys_dict_data d
+        INNER JOIN sys_dict_type t ON t.dict_type = d.dict_type AND t.status = 0
+        WHERE d.dict_type = #{dictType} AND d.status = 0
+        ORDER BY d.dict_sort ASC, d.dict_code ASC
+    </select>
+
+    <insert id="insertData" parameterType="com.aquames.module.system.entity.SysDictData"
+            useGeneratedKeys="true" keyProperty="dictCode">
+        INSERT INTO sys_dict_data
+        (dict_sort, dict_label, dict_value, dict_type, css_class, is_default, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{dictSort}, #{dictLabel}, #{dictValue}, #{dictType}, #{cssClass}, #{isDefault}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateData" parameterType="com.aquames.module.system.entity.SysDictData">
+        UPDATE sys_dict_data
+        SET dict_sort = #{dictSort},
+            dict_label = #{dictLabel},
+            dict_value = #{dictValue},
+            css_class = #{cssClass},
+            is_default = #{isDefault},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE dict_code = #{dictCode}
+    </update>
+
+    <delete id="deleteDataById">
+        DELETE FROM sys_dict_data WHERE dict_code = #{dictCode}
+    </delete>
+
+    <select id="countByType" resultType="int">
+        SELECT COUNT(*) FROM sys_dict_data WHERE dict_type = #{dictType}
+    </select>
+
+    <select id="countByTypeAndValue" resultType="int">
+        SELECT COUNT(*) FROM sys_dict_data
+        WHERE dict_type = #{dictType} AND dict_value = #{dictValue}
+        <if test="excludeCode != null">
+            AND dict_code != #{excludeCode}
+        </if>
+    </select>
+</mapper>

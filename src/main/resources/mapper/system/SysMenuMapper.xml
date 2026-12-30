@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.system.mapper.SysMenuMapper">
+
+    <sql id="menuColumns">
+        m.menu_id, m.menu_name, m.parent_id, m.order_num, m.path, m.component,
+        m.menu_type, m.perms, m.icon, m.visible, m.status,
+        m.create_by, m.create_time, m.update_by, m.update_time
+    </sql>
+
+    <select id="selectAllMenus" resultType="com.aquames.module.system.entity.SysMenu">
+        SELECT <include refid="menuColumns"/>
+        FROM sys_menu m
+        ORDER BY m.parent_id ASC, m.order_num ASC, m.menu_id ASC
+    </select>
+
+    <select id="selectMenuById" resultType="com.aquames.module.system.entity.SysMenu">
+        SELECT <include refid="menuColumns"/>
+        FROM sys_menu m
+        WHERE m.menu_id = #{menuId}
+    </select>
+
+    <select id="selectMenusByUserId" resultType="com.aquames.module.system.entity.SysMenu">
+        SELECT DISTINCT <include refid="menuColumns"/>
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON rm.menu_id = m.menu_id
+        INNER JOIN sys_user_role ur ON ur.role_id = rm.role_id
+        INNER JOIN sys_role r ON r.role_id = ur.role_id AND r.status = 0
+        WHERE ur.user_id = #{userId}
+          AND m.status = '0'
+          AND m.visible = '0'
+          AND m.menu_type IN ('M', 'C')
+        ORDER BY m.parent_id ASC, m.order_num ASC, m.menu_id ASC
+    </select>
+
+    <select id="selectAllVisibleMenus" resultType="com.aquames.module.system.entity.SysMenu">
+        SELECT <include refid="menuColumns"/>
+        FROM sys_menu m
+        WHERE m.status = '0'
+          AND m.visible = '0'
+          AND m.menu_type IN ('M', 'C')
+        ORDER BY m.parent_id ASC, m.order_num ASC, m.menu_id ASC
+    </select>
+
+    <select id="selectPermsByUserId" resultType="java.lang.String">
+        SELECT DISTINCT m.perms
+        FROM sys_menu m
+        INNER JOIN sys_role_menu rm ON rm.menu_id = m.menu_id
+        INNER JOIN sys_user_role ur ON ur.role_id = rm.role_id
+        INNER JOIN sys_role r ON r.role_id = ur.role_id AND r.status = 0
+        WHERE ur.user_id = #{userId}
+          AND m.status = '0'
+          AND m.perms IS NOT NULL
+          AND m.perms != ''
+    </select>
+
+    <insert id="insertMenu" parameterType="com.aquames.module.system.entity.SysMenu"
+            useGeneratedKeys="true" keyProperty="menuId">
+        INSERT INTO sys_menu
+        (menu_name, parent_id, order_num, path, component, menu_type, perms, icon, visible, status,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{menuName}, #{parentId}, #{orderNum}, #{path}, #{component}, #{menuType}, #{perms}, #{icon},
+         #{visible}, #{status}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateMenu" parameterType="com.aquames.module.system.entity.SysMenu">
+        UPDATE sys_menu
+        SET menu_name = #{menuName},
+            parent_id = #{parentId},
+            order_num = #{orderNum},
+            path = #{path},
+            component = #{component},
+            menu_type = #{menuType},
+            perms = #{perms},
+            icon = #{icon},
+            visible = #{visible},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE menu_id = #{menuId}
+    </update>
+
+    <delete id="deleteMenuById">
+        DELETE FROM sys_menu WHERE menu_id = #{menuId}
+    </delete>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(*) FROM sys_menu WHERE parent_id = #{parentId}
+    </select>
+</mapper>

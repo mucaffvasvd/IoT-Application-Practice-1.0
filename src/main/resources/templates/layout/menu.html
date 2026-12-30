@@ -1,16 +1,47 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- 后台左侧菜单片段：W07 接入 sys_menu 后按当前用户权限动态渲染 -->
+<!-- 后台左侧菜单片段：按当前登录用户的角色权限动态渲染 -->
 <nav th:fragment="menu" class="aquames-sidebar">
-    <div class="p-3 fw-bold text-white border-bottom border-secondary">
-        <i class="bi bi-droplet-half me-1"></i>AquaMES
+    <div class="aquames-brand">
+        <a th:href="@{/index}" class="text-decoration-none text-white d-flex align-items-center gap-2">
+            <span class="aquames-brand-icon"><i class="bi bi-droplet-half"></i></span>
+            <span class="fw-bold fs-5">AquaMES</span>
+        </a>
+        <div class="small text-white-50 mt-1 ps-1">水产品加工 MES 系统</div>
     </div>
-    <ul class="nav flex-column p-2">
-        <li class="nav-item">
-            <span class="nav-link text-secondary small">菜单将在登录后按角色加载（W07）</span>
-        </li>
-    </ul>
+    <div class="aquames-menu-scroll">
+        <ul class="nav flex-column aquames-menu" th:if="${menus != null and !menus.isEmpty()}">
+            <li class="nav-item mb-1" th:each="dir : ${menus}">
+                <a class="nav-link aquames-menu-dir d-flex align-items-center gap-2" data-bs-toggle="collapse"
+                   th:href="@{|#menu-${dir.menuId}|}" role="button" aria-expanded="true">
+                    <i class="bi" th:classappend="${dir.icon != null and dir.icon != ''} ? dir.icon : 'bi-folder'"></i>
+                    <span th:text="${dir.menuName}">目录</span>
+                    <i class="bi bi-chevron-down ms-auto aquames-caret"></i>
+                </a>
+                <div class="collapse show" th:id="'menu-' + ${dir.menuId}"
+                     th:if="${dir.children != null and !dir.children.isEmpty()}">
+                    <ul class="nav flex-column aquames-submenu">
+                        <li th:each="item : ${dir.children}">
+                            <a class="nav-link"
+                               th:href="${item.path}"
+                               th:classappend="${currentPath != null and #strings.equals(currentPath, item.path)} ? 'active' : ''">
+                                <i class="bi" th:classappend="${item.icon != null and item.icon != ''} ? item.icon : 'bi-box'"></i>
+                                <span th:text="${item.menuName}">菜单</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </li>
+        </ul>
+        <div class="text-white-50 small p-3" th:if="${menus == null or menus.isEmpty()}">
+            <i class="bi bi-info-circle me-1"></i>暂无可访问的菜单，请联系管理员分配权限。
+        </div>
+    </div>
+    <div class="aquames-sidebar-footer d-flex justify-content-between">
+        <span>AquaMES V1.0</span>
+        <span>W07</span>
+    </div>
 </nav>
 </body>
 </html>

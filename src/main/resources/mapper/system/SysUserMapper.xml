@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.system.mapper.SysUserMapper">
+
+    <sql id="userVoColumns">
+        u.user_id, u.user_name, u.nick_name, u.emp_no, u.org_id,
+        o.org_name AS org_name,
+        (SELECT GROUP_CONCAT(r.role_name ORDER BY r.role_sort, r.role_id SEPARATOR '、')
+           FROM sys_role r
+           INNER JOIN sys_user_role ur ON ur.role_id = r.role_id
+          WHERE ur.user_id = u.user_id) AS role_names,
+        u.phone, u.email, u.status, u.login_ip, u.login_time, u.pwd_update_time,
+        u.remark, u.create_by, u.create_time, u.update_by, u.update_time
+    </sql>
+
+    <select id="selectByUserId" resultType="com.aquames.module.system.entity.SysUser">
+        SELECT * FROM sys_user WHERE user_id = #{userId}
+    </select>
+
+    <select id="selectByUserName" resultType="com.aquames.module.system.entity.SysUser">
+        SELECT * FROM sys_user WHERE user_name = #{userName}
+    </select>
+
+    <select id="selectUserVoById" resultType="com.aquames.module.system.vo.UserVO">
+        SELECT <include refid="userVoColumns"/>
+        FROM sys_user u
+        LEFT JOIN bas_organization o ON o.org_id = u.org_id
+        WHERE u.user_id = #{userId}
+    </select>
+
+    <select id="selectUserList" parameterType="com.aquames.module.system.dto.UserQueryDTO"
+            resultType="com.aquames.module.system.vo.UserVO">
+        SELECT <include refid="userVoColumns"/>
+        FROM sys_user u
+        LEFT JOIN bas_organization o ON o.org_id = u.org_id
+        <where>
+            <if test="userName != null and userName != ''">
+                AND u.user_name LIKE CONCAT('%', #{userName}, '%')
+            </if>
+            <if test="nickName != null and nickName != ''">
+                AND u.nick_name LIKE CONCAT('%', #{nickName}, '%')
+            </if>
+            <if test="phone != null and phone != ''">
+                AND u.phone LIKE CONCAT('%', #{phone}, '%')
+            </if>
+            <if test="status != null">
+                AND u.status = #{status}
+            </if>
+        </where>
+        ORDER BY u.user_id ASC
+    </select>
+
+    <insert id="insertUser" parameterType="com.aquames.module.system.entity.SysUser"
+            useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO sys_user
+        (user_name, nick_name, emp_no, org_id, password, phone, email, status,
+         pwd_update_time, remark, create_by, create_time, update_by, update_time)
+        VALUES
+        (#{userName}, #{nickName}, #{empNo}, #{orgId}, #{password}, #{phone}, #{email}, #{status},
+         #{pwdUpdateTime}, #{remark}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateUser" parameterType="com.aquames.module.system.entity.SysUser">
+        UPDATE sys_user
+        SET nick_name = #{nickName},
+            emp_no = #{empNo},
+            org_id = #{orgId},
+            phone = #{phone},
+            email = #{email},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sys_user
+        SET status = #{status}, update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="resetPassword">
+        UPDATE sys_user
+        SET password = #{password}, pwd_update_time = #{pwdUpdateTime},
+            update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateLoginInfo">
+        UPDATE sys_user
+        SET login_ip = #{loginIp}, login_time = #{loginTime}
+        WHERE user_id = #{userId}
+    </update>
+
+    <delete id="deleteByUserId">
+        DELETE FROM sys_user WHERE user_id = #{userId}
+    </delete>
+
+    <select id="countByUserName" resultType="int">
+        SELECT COUNT(*) FROM sys_user
+        WHERE user_name = #{userName}
+        <if test="excludeId != null">
+            AND user_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByEmpNo" resultType="int">
+        SELECT COUNT(*) FROM sys_user
+        WHERE emp_no = #{empNo}
+        <if test="excludeId != null">
+            AND user_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countOrgById" resultType="int">
+        SELECT COUNT(*) FROM bas_organization WHERE org_id = #{orgId}
+    </select>
+
+    <select id="selectOrgNameById" resultType="java.lang.String">
+        SELECT org_name FROM bas_organization WHERE org_id = #{orgId}
+    </select>
+
+    <select id="selectOrgOptions" resultType="com.aquames.module.system.vo.OrgOptionVO">
+        SELECT org_id, parent_id, ancestors, org_name, org_type
+        FROM bas_organization
+        WHERE status = 0
+        ORDER BY org_id ASC
+    </select>
+</mapper>

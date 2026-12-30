@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('工作台')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-hero mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <div class="small text-white-50 mb-1"><i class="bi bi-droplet-half me-1"></i>AquaMES 水产品加工 MES</div>
+                        <div class="aq-hero-title">欢迎回来，<span th:text="${loginUser.nickName}">用户</span></div>
+                        <div class="mt-2 opacity-75">
+                            <i class="bi bi-person-badge me-1"></i><span th:text="${loginUser.roleNamesText}">角色</span>
+                            <span th:if="${loginUser.orgName != null}">
+                                <span class="mx-2">|</span><i class="bi bi-building me-1"></i><span th:text="${loginUser.orgName}">组织</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-end small opacity-75 d-none d-md-block">
+                        <div>账号：<span th:text="${loginUser.userName}">admin</span></div>
+                        <div class="mt-1">公共平台 · RBAC 权限已生效</div>
+                    </div>
+                </div>
+            </div>
+
+            <th:block th:if="${loginUser.hasPerm('system:user:list') or loginUser.hasPerm('system:role:list') or loginUser.hasPerm('system:menu:list') or loginUser.hasPerm('system:dict:list') or loginUser.hasPerm('system:log:list')}">
+                <div class="aq-page-head">
+                    <h2 class="aq-page-title">系统管理快捷入口</h2>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:user:list')}">
+                        <a class="aq-stat-card" th:href="@{/system/user}">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="aq-stat-icon"><i class="bi bi-people"></i></span>
+                                <div>
+                                    <div class="fw-semibold">用户管理</div>
+                                    <div class="small text-muted mt-1">账号、角色分配、重置密码与启停</div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:role:list')}">
+                        <a class="aq-stat-card" th:href="@{/system/role}">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="aq-stat-icon"><i class="bi bi-person-badge"></i></span>
+                                <div>
+                                    <div class="fw-semibold">角色管理</div>
+                                    <div class="small text-muted mt-1">角色维护与菜单按钮授权</div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:menu:list')}">
+                        <a class="aq-stat-card" th:href="@{/system/menu}">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="aq-stat-icon"><i class="bi bi-list"></i></span>
+                                <div>
+                                    <div class="fw-semibold">菜单管理</div>
+                                    <div class="small text-muted mt-1">目录、菜单与按钮权限标识</div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:dict:list')}">
+                        <a class="aq-stat-card" th:href="@{/system/dict}">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="aq-stat-icon"><i class="bi bi-book"></i></span>
+                                <div>
+                                    <div class="fw-semibold">数据字典</div>
+                                    <div class="small text-muted mt-1">状态枚举、下拉选项与标签样式</div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:log:list')}">
+                        <a class="aq-stat-card" th:href="@{/system/log}">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="aq-stat-icon"><i class="bi bi-journal-text"></i></span>
+                                <div>
+                                    <div class="fw-semibold">操作日志</div>
+                                    <div class="small text-muted mt-1">登录与关键操作审计追溯</div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </th:block>
+            <th:block th:unless="${loginUser.hasPerm('system:user:list') or loginUser.hasPerm('system:role:list') or loginUser.hasPerm('system:menu:list') or loginUser.hasPerm('system:dict:list') or loginUser.hasPerm('system:log:list')}">
+                <div class="aq-card mb-4">
+                    <div class="aq-card-body">
+                        <div class="fw-semibold mb-2"><i class="bi bi-grid-3x3-gap me-1 text-primary"></i>开始工作</div>
+                        <div class="small text-muted">您当前账号可访问的业务模块已列在左侧菜单中；如需更多权限，请联系管理员调整角色授权。</div>
+                    </div>
+                </div>
+            </th:block>
+
+            <div class="aq-card">
+                <div class="aq-card-body">
+                    <div class="fw-semibold mb-2"><i class="bi bi-compass me-1 text-primary"></i>使用说明</div>
+                    <ul class="mb-0 small text-muted" style="line-height: 1.9;">
+                        <li>左侧菜单根据当前账号的角色权限动态加载，点击菜单进入对应业务页面。</li>
+                        <li>W07 已完成公共平台：登录认证、RBAC 用户/角色/菜单权限、数据字典与操作日志。</li>
+                        <li>基础资料、工艺、生产、质量、设备、采集与统计模块将按 W08～W14 迭代逐步开放。</li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+</body>
+</html>

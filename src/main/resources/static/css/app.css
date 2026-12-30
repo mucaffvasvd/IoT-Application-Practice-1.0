@@ -1,4 +1,4 @@
-/* AquaMES 全局样式（骨架阶段） */
+/* AquaMES 全局样式 */
 :root {
     --aquames-primary: #0d6efd;
     --aquames-deep: #0b3d91;
@@ -10,11 +10,16 @@ html, body {
     height: 100%;
 }
 
+body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    background: #f5f7fa;
+    color: #1f2937;
+}
+
 /* ---------- 登录页 ---------- */
 body.aquames-login-page {
     min-height: 100vh;
     background: linear-gradient(135deg, #0b3d91 0%, #1677c9 45%, #28a3c9 100%);
-    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
 }
 
 .aquames-login-card {
@@ -36,7 +41,7 @@ body.aquames-login-page {
     box-shadow: 0 6px 16px rgba(13, 110, 253, .35);
 }
 
-/* ---------- 后台布局（W07 起使用） ---------- */
+/* ---------- 后台布局 ---------- */
 .aquames-shell {
     display: flex;
     min-height: 100vh;
@@ -46,9 +51,95 @@ body.aquames-login-page {
 .aquames-sidebar {
     width: var(--aquames-sidebar-width);
     flex: 0 0 var(--aquames-sidebar-width);
-    background: #1e293b;
+    background: #0f172a;
     color: #cbd5e1;
-    min-height: 100vh;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.aquames-brand {
+    padding: 14px 18px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+.aquames-brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 18px;
+    background: linear-gradient(135deg, #0d6efd, #28a3c9);
+    box-shadow: 0 4px 10px rgba(13, 110, 253, .35);
+}
+
+.aquames-menu-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 8px 8px 12px;
+}
+
+.aquames-menu-dir {
+    color: #94a3b8;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    text-decoration: none;
+    user-select: none;
+}
+
+.aquames-menu-dir:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .06);
+}
+
+.aquames-menu-dir .aquames-caret {
+    font-size: 11px;
+    transition: transform .2s ease;
+}
+
+.aquames-menu-dir[aria-expanded="false"] .aquames-caret {
+    transform: rotate(-90deg);
+}
+
+.aquames-submenu {
+    padding-left: 10px;
+    margin: 2px 0 4px;
+}
+
+.aquames-submenu .nav-link {
+    color: #cbd5e1;
+    font-size: 13.5px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    margin: 1px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.aquames-submenu .nav-link:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .07);
+}
+
+.aquames-submenu .nav-link.active {
+    color: #fff;
+    background: linear-gradient(90deg, rgba(13, 110, 253, .9), rgba(40, 163, 201, .55));
+    box-shadow: inset 3px 0 0 #7dd3fc;
+}
+
+.aquames-sidebar-footer {
+    padding: 10px 16px;
+    font-size: 12px;
+    color: #64748b;
+    border-top: 1px solid rgba(255, 255, 255, .08);
 }
 
 .aquames-main {
@@ -60,16 +151,316 @@ body.aquames-login-page {
 
 .aquames-topbar {
     height: 56px;
-    line-height: 56px;
     padding: 0 20px;
     background: #fff;
     border-bottom: 1px solid #e5e7eb;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
 }
 
 .aquames-content {
     padding: 20px;
     flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* ---------- 页面通用 ---------- */
+.aq-page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.aq-page-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    color: #0f172a;
+}
+
+.aq-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: .75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+
+.aq-card-body {
+    padding: 16px 18px;
+}
+
+.aq-search .form-label {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+
+.aq-search .form-control,
+.aq-search .form-select {
+    font-size: 13.5px;
+}
+
+.aq-table {
+    margin-bottom: 0;
+}
+
+.aq-table > :not(caption) > * > * {
+    padding: .58rem .7rem;
+    vertical-align: middle;
+}
+
+.aq-table thead th {
+    white-space: nowrap;
+    color: #64748b;
+    font-weight: 600;
+    font-size: 13px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.aq-table tbody td {
+    font-size: 13.5px;
+    border-bottom-color: #f1f5f9;
+}
+
+.aq-table tbody tr:hover td {
+    background: #f8fbff;
+}
+
+.aq-actions {
+    white-space: nowrap;
+}
+
+.aq-actions .btn {
+    padding: .18rem .45rem;
+    font-size: 12.5px;
+}
+
+.aq-code {
+    font-family: Consolas, Menlo, "Courier New", monospace;
+    font-size: 12.5px;
+    color: #0f766e;
+    background: #f0fdfa;
+    padding: 1px 5px;
+    border-radius: 4px;
+    word-break: break-all;
+}
+
+.aq-ellipsis {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.aq-empty {
+    text-align: center;
+    color: #94a3b8;
+    padding: 28px 0 !important;
+    font-size: 13.5px;
+}
+
+.aq-pager-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.aq-required::after {
+    content: " *";
+    color: #dc2626;
+}
+
+.aq-modal .modal-header {
+    padding: .8rem 1.1rem;
+    background: #f8fafc;
+}
+
+.aq-modal .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.aq-modal .modal-body {
+    padding: 1rem 1.1rem .4rem;
+}
+
+.aq-modal .modal-footer {
+    padding: .7rem 1.1rem;
+    background: #f8fafc;
+}
+
+.aq-form-label {
+    font-size: 13px;
+    color: #475569;
+    margin-bottom: 4px;
+}
+
+.aq-hint {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* ---------- 角色授权树 ---------- */
+.aq-tree {
+    max-height: 54vh;
+    overflow-y: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: .5rem;
+    padding: 6px 10px;
+    background: #fff;
+}
+
+.aq-tree-row {
+    padding: 4px 0;
+    font-size: 13.5px;
+    border-bottom: 1px dashed #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.aq-tree-row:last-child {
+    border-bottom: 0;
+}
+
+.aq-tree-row .form-check-input {
+    margin: 0;
+    flex: 0 0 auto;
+}
+
+.aq-tree-row .form-check-label {
+    cursor: pointer;
+}
+
+/* ---------- 字典页 ---------- */
+.aq-dict-panel {
+    max-height: 68vh;
+    overflow-y: auto;
+}
+
+.aq-dict-type-row {
+    cursor: pointer;
+}
+
+.aq-dict-type-row.selected td {
+    background: #e7f1ff !important;
+}
+
+.aq-dict-type-row.selected td:first-child {
+    box-shadow: inset 3px 0 0 #0d6efd;
+}
+
+/* ---------- 工作台 ---------- */
+.aq-hero {
+    border-radius: 1rem;
+    color: #fff;
+    background: linear-gradient(120deg, #0b3d91 0%, #1677c9 55%, #28a3c9 100%);
+    padding: 26px 28px;
+    box-shadow: 0 8px 24px rgba(13, 110, 253, .18);
+}
+
+.aq-hero-title {
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.aq-stat-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid #e5e7eb;
+    border-radius: .8rem;
+    padding: 16px 18px;
+    background: #fff;
+    transition: all .15s ease;
+    height: 100%;
+}
+
+.aq-stat-card:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 6px 18px rgba(13, 110, 253, .12);
+    transform: translateY(-1px);
+    color: inherit;
+}
+
+.aq-stat-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    background: #eff6ff;
+    color: #0d6efd;
+}
+
+/* ---------- 错误页 ---------- */
+body.aquares-error-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0b3d91 0%, #1677c9 45%, #28a3c9 100%);
+}
+
+.aq-error-card {
+    background: #fff;
+    border-radius: 1rem;
+    padding: 36px 40px;
+    max-width: 520px;
+    width: 92vw;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .25);
+}
+
+.aq-error-code {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    color: #0d6efd;
+    margin-bottom: 10px;
+}
+
+/* ---------- Toast ---------- */
+#aq-toast-container {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#aq-toast-container .toast {
+    min-width: 240px;
+    max-width: 380px;
+    font-size: 13.5px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, .18);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 992px) {
+    :root {
+        --aquames-sidebar-width: 196px;
+    }
+
+    .aquames-content {
+        padding: 14px;
+    }
 }

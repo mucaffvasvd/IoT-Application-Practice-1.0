@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('用户管理')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-people me-1 text-primary"></i>用户管理</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-user" th:if="${loginUser.hasPerm('system:user:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增用户
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-userName">登录账号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-userName" placeholder="账号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-nickName">用户姓名</label>
+                            <input type="text" class="form-control form-control-sm" id="q-nickName" placeholder="姓名关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-phone">手机号码</label>
+                            <input type="text" class="form-control form-control-sm" id="q-phone" placeholder="手机号">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">账号状态</label>
+                            <select class="form-select form-select-sm" id="q-status">
+                                <option value="">全部</option>
+                                <option value="0">正常</option>
+                                <option value="1">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-4 d-flex gap-2 justify-content-lg-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>登录账号</th>
+                            <th>姓名</th>
+                            <th>工号</th>
+                            <th>所属组织</th>
+                            <th>角色</th>
+                            <th>手机号</th>
+                            <th>状态</th>
+                            <th>最近登录</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="user-tbody">
+                        <tr><td colspan="9" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="user-total"></div>
+                    <nav id="user-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 新增/修改用户弹窗 -->
+<div class="modal fade aq-modal" id="user-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="user-modal-title">新增用户</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="user-form" onsubmit="return false;">
+                    <input type="hidden" id="user-userId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="user-userName">登录账号</label>
+                            <input type="text" class="form-control" id="user-userName" maxlength="32" placeholder="3-32 位字母、数字或下划线">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="user-nickName">用户姓名</label>
+                            <input type="text" class="form-control" id="user-nickName" maxlength="50" placeholder="真实姓名">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="user-empNo">工号</label>
+                            <input type="text" class="form-control" id="user-empNo" maxlength="20" placeholder="对应员工档案工号，如 E013">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="user-orgId">所属组织</label>
+                            <select class="form-select" id="user-orgId">
+                                <option value="">请选择所属组织</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="user-phone">手机号码</label>
+                            <input type="text" class="form-control" id="user-phone" maxlength="20" placeholder="11 位手机号">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="user-email">邮箱</label>
+                            <input type="email" class="form-control" id="user-email" maxlength="64" placeholder="name@example.com">
+                        </div>
+                        <div class="col-md-6" id="user-password-row">
+                            <label class="form-label aq-form-label aq-required" for="user-password">初始密码</label>
+                            <input type="password" class="form-control" id="user-password" maxlength="32" placeholder="6-32 位" autocomplete="new-password">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="user-status">账号状态</label>
+                            <select class="form-select" id="user-status">
+                                <option value="0">正常</option>
+                                <option value="1">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label aq-required">角色分配</label>
+                            <div id="user-role-box" class="border rounded p-2 d-flex flex-wrap gap-3 small">加载中...</div>
+                            <div class="aq-hint mt-1" id="user-role-hint"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="user-remark">备注</label>
+                            <textarea class="form-control" id="user-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-user"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('system:user:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('system:user:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('system:user:delete')}]]*/ false,
+        resetPwd: /*[[${loginUser.hasPerm('system:user:resetPwd')}]]*/ false
+    };
+    window.AQ_CURRENT_USER_ID = /*[[${loginUser.userId}]]*/ 0;
+</script>
+<script th:src="@{/js/system/user.js}"></script>
+</body>
+</html>

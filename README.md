@@ -6,7 +6,7 @@
 
 - [x] W06 环境与仓库：JDK 8 / Maven / IDEA / MySQL / Git 仓库 / Spring Boot 2.7 工程骨架
 - [x] 01～08 数据库脚本（36 表 / 5 视图 / 2 触发器 / 初始化数据），位于 `db/`，已在本机 MySQL 执行验证（2026-12-30）
-- [ ] W07 公共平台（RBAC、登录、菜单权限、数据字典、操作日志）
+- [x] W07 公共平台（RBAC、登录、菜单权限、数据字典、操作日志）—— 已完成并通过接口/页面/权限实测（2026-12-30）
 - [ ] W08 基础资料 / BOM
 - [ ] W09 工艺管理
 - [ ] W10 生产管理（订单 → 工单 → 派工/上岗/报工）
@@ -41,8 +41,13 @@ mvn spring-boot:run
 :: 方式三：IDEA 打开工程根目录，运行 com.aquames.AquaMesApplication
 ```
 
-启动后访问 <http://localhost:8080/login>（当前为骨架占位页，W07 接入真实登录）。
+启动后访问 <http://localhost:8080/login>，使用初始化账号登录（密码均为 `123456`）：
+`admin`（系统管理员，全部权限）、`planner`（计划员）、`warehouse`（仓库员）、`process`（工艺员）、`operator`（操作工）、`qc`（质检员）、`repair`（维修工）。
 也可访问 <http://localhost:8080/>，未登录会被重定向到登录页。
+
+> W07 已验证内容：BCrypt 登录与停用校验、RBAC 用户/角色/菜单（含授权树自动补全祖先、admin 保护）、数据字典（类型/数据、样式类名、启停用过滤）、操作日志（`@OperLog` 自动记录、密码脱敏、失败留痕、CSV 导出带 UTF-8 BOM）；页面与接口均按权限标识拦截（页面 403 提示页、接口 `Result(403)`）。
+> 业务菜单将在 W08～W14 迭代开放；普通角色点击尚未实现的业务菜单会进入"模块尚未开放"提示页。
+> 重置演示库可执行 `db\run_all.bat`（会重建全部表/视图/触发器并恢复初始化数据）。
 
 ### 建库 SQL（已执行）
 
@@ -64,33 +69,38 @@ AquaMES
 ├── db/                           数据库脚本：01～08 + run_all.bat + README.md
 ├── src/main/java/com/aquames
 │   ├── AquaMesApplication.java
-│   ├── common/                   Result、PageResult、BaseEntity、BusinessException、Constants、DateUtils
+│   ├── common/                   Result、PageResult、PageQuery、BaseEntity、BusinessException、Constants、DateUtils
 │   ├── framework/
-│   │   ├── annotation/           @RequiresPerm
-│   │   ├── config/               WebMvcConfig、MybatisConfig
+│   │   ├── annotation/           @RequiresPerm、@OperLog
+│   │   ├── config/               WebMvcConfig、MybatisConfig、PasswordConfig（BCrypt）
+│   │   ├── controller/           ErrorPageController（/error/403 等错误页）
 │   │   ├── exception/            GlobalExceptionHandler
 │   │   ├── interceptor/          LoginInterceptor、PermissionInterceptor
 │   │   └── security/             LoginUser、SecurityUtils
 │   └── module/
-│       └── system/               system 包（后续 base / inventory / process / production / quality / equipment / collection / statistics）
-│           ├── aspect/           LogAspect（待 W07 接入 sys_oper_log）
-│           ├── controller/       AuthController（骨架占位）
-│           ├── service/          待建
-│           ├── mapper/           待建（接口加 @Mapper，XML 放 resources/mapper/<模块>/）
-│           ├── entity/           待建
-│           ├── dto/              待建
-│           └── vo/               待建
+│       └── system/               W07 公共平台（后续 base / inventory / process / production / quality / equipment / collection / statistics）
+│           ├── aspect/           LogAspect（@OperLog 切面：参数脱敏、耗时、成功/失败留痕）
+│           ├── controller/       AuthController、UserController、RoleController、MenuController、DictController、LogController
+│           ├── service/          AuthService、UserService、RoleService、MenuService、DictService、OperLogService 及 impl
+│           ├── mapper/           8 个 Mapper 接口（加 @Mapper，XML 放 resources/mapper/system/）
+│           ├── entity/           SysUser、SysRole、SysMenu、SysUserRole、SysRoleMenu、SysDictType、SysDictData、SysOperLog
+│           ├── dto/              Query/Save DTO、RoleAuthDTO、LogQueryDTO 等
+│           └── vo/               UserVO、OrgOptionVO、MenuTreeVO、RoleAuthVO
 ├── src/main/resources
 │   ├── application.yml           数据源、MyBatis、PageHelper、Thymeleaf、日志
 │   ├── application-collect.yml   数据采集配置（--spring.profiles.active=collect 加载）
-│   ├── mapper/                   MyBatis XML（按模块建子目录）
+│   ├── mapper/                   MyBatis XML（system/ 下 8 个映射文件）
 │   ├── static/
 │   │   ├── css/app.css
-│   │   ├── js/
+│   │   ├── js/                   aquames.js 公共工具；system/user|role|menu|dict|log.js
 │   │   └── lib/                  bootstrap 5.3.3 / bootstrap-icons 1.11.3 / jquery 3.7.1 / echarts 5.5.1（本地化，断网可用）
 │   └── templates/
 │       ├── login.html            登录页
-│       └── layout/               main.html（head/topbar 片段）、menu.html（菜单片段）
+│       ├── index.html            工作台
+│       ├── error.html            通用错误页
+│       ├── error/                403.html、404.html
+│       ├── layout/               main.html（head/topbar/scripts 片段）、menu.html（按权限动态菜单）
+│       └── system/               user/、role/、menu/、dict/、log/ 列表页
 └── src/test/java/com/aquames     AquaMesApplicationTests（上下文冒烟测试）
 ```
 

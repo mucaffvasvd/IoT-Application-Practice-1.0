@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('数据字典')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-book me-1 text-primary"></i>数据字典</h2>
+            </div>
+
+            <div class="row g-3">
+                <!-- 左：字典类型 -->
+                <div class="col-12 col-xl-5">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body pb-2">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="fw-semibold"><i class="bi bi-folder2-open me-1 text-primary"></i>字典类型</div>
+                                <button class="btn btn-primary btn-sm" id="btn-add-type" th:if="${loginUser.hasPerm('system:dict:add')}">
+                                    <i class="bi bi-plus-lg me-1"></i>新增类型
+                                </button>
+                            </div>
+                            <form id="type-search-form" class="row g-2 align-items-end mb-2" onsubmit="return false;">
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" id="q-dictName" placeholder="字典名称">
+                                </div>
+                                <div class="col-4">
+                                    <input type="text" class="form-control form-control-sm" id="q-dictType" placeholder="类型编码">
+                                </div>
+                                <div class="col-3 d-flex gap-1">
+                                    <button type="button" class="btn btn-primary btn-sm flex-fill" id="btn-type-search"><i class="bi bi-search"></i></button>
+                                    <button type="button" class="btn btn-light border btn-sm flex-fill" id="btn-type-reset"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="table-responsive aq-dict-panel">
+                            <table class="table table-hover aq-table">
+                                <thead>
+                                <tr>
+                                    <th>字典名称</th>
+                                    <th>类型编码</th>
+                                    <th>状态</th>
+                                    <th class="text-end">操作</th>
+                                </tr>
+                                </thead>
+                                <tbody id="type-tbody">
+                                <tr><td colspan="4" class="aq-empty">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="aq-pager-bar">
+                            <div class="small text-muted" id="type-total"></div>
+                            <nav id="type-pager"></nav>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右：字典数据 -->
+                <div class="col-12 col-xl-7">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body pb-2">
+                            <div class="d-flex align-items-center justify-content-between mb-2 gap-2">
+                                <div class="fw-semibold text-truncate" id="data-title"><i class="bi bi-list-ul me-1 text-primary"></i>字典数据（请选择左侧字典类型）</div>
+                                <button class="btn btn-primary btn-sm" id="btn-add-data" disabled th:if="${loginUser.hasPerm('system:dict:add')}">
+                                    <i class="bi bi-plus-lg me-1"></i>新增字典项
+                                </button>
+                            </div>
+                            <form id="data-search-form" class="row g-2 align-items-end mb-2" onsubmit="return false;">
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" id="q-dataLabel" placeholder="字典标签" disabled>
+                                </div>
+                                <div class="col-4">
+                                    <select class="form-select form-select-sm" id="q-dataStatus" disabled>
+                                        <option value="">全部状态</option>
+                                        <option value="0">正常</option>
+                                        <option value="1">停用</option>
+                                    </select>
+                                </div>
+                                <div class="col-3 d-flex gap-1">
+                                    <button type="button" class="btn btn-primary btn-sm flex-fill" id="btn-data-search" disabled><i class="bi bi-search"></i></button>
+                                    <button type="button" class="btn btn-light border btn-sm flex-fill" id="btn-data-reset" disabled><i class="bi bi-arrow-counterclockwise"></i></button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="table-responsive aq-dict-panel">
+                            <table class="table table-hover aq-table">
+                                <thead>
+                                <tr>
+                                    <th>编码</th>
+                                    <th>排序</th>
+                                    <th>字典标签</th>
+                                    <th>键值</th>
+                                    <th>样式预览</th>
+                                    <th>默认</th>
+                                    <th>状态</th>
+                                    <th class="text-end">操作</th>
+                                </tr>
+                                </thead>
+                                <tbody id="data-tbody">
+                                <tr><td colspan="8" class="aq-empty">请先选择左侧字典类型</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="aq-pager-bar">
+                            <div class="small text-muted" id="data-total"></div>
+                            <nav id="data-pager"></nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 字典类型弹窗 -->
+<div class="modal fade aq-modal" id="type-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="type-modal-title">新增字典类型</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="type-form" onsubmit="return false;">
+                    <input type="hidden" id="type-dictId">
+                    <div class="mb-3">
+                        <label class="form-label aq-form-label aq-required" for="type-dictName">字典名称</label>
+                        <input type="text" class="form-control" id="type-dictName" maxlength="100" placeholder="如 工单状态">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label aq-form-label aq-required" for="type-dictType">字典类型编码</label>
+                        <input type="text" class="form-control" id="type-dictType" maxlength="100" placeholder="如 wo_status，小写字母/数字/下划线">
+                        <div class="aq-hint mt-1" id="type-dictType-hint">编码用于接口与页面取值，创建后不可修改。</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label aq-form-label" for="type-status">状态</label>
+                        <select class="form-select" id="type-status">
+                            <option value="0">正常</option>
+                            <option value="1">停用</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label aq-form-label" for="type-remark">备注</label>
+                        <textarea class="form-control" id="type-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-type"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 字典数据弹窗 -->
+<div class="modal fade aq-modal" id="data-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="data-modal-title">新增字典项</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="data-form" onsubmit="return false;">
+                    <input type="hidden" id="data-dictCode">
+                    <input type="hidden" id="data-dictTypeHidden">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="data-dictLabel">字典标签</label>
+                            <input type="text" class="form-control" id="data-dictLabel" maxlength="100" placeholder="页面展示文字，如 草稿">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="data-dictValue">字典键值</label>
+                            <input type="text" class="form-control" id="data-dictValue" maxlength="100" placeholder="与业务表状态值对应，如 0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="data-dictSort">显示排序</label>
+                            <input type="number" class="form-control" id="data-dictSort" min="0" value="0">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label aq-form-label" for="data-cssClass">样式类名（Bootstrap）</label>
+                            <input type="text" class="form-control" id="data-cssClass" maxlength="100" list="css-presets" placeholder="如 text-bg-success">
+                            <datalist id="css-presets">
+                                <option value="text-bg-primary"></option>
+                                <option value="text-bg-success"></option>
+                                <option value="text-bg-info"></option>
+                                <option value="text-bg-warning"></option>
+                                <option value="text-bg-danger"></option>
+                                <option value="text-bg-secondary"></option>
+                                <option value="text-bg-dark"></option>
+                            </datalist>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="data-isDefault">是否默认</label>
+                            <select class="form-select" id="data-isDefault">
+                                <option value="0">否</option>
+                                <option value="1">是</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="data-status">状态</label>
+                            <select class="form-select" id="data-status">
+                                <option value="0">正常</option>
+                                <option value="1">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label">样式预览</label>
+                            <div><span class="badge text-bg-secondary" id="data-style-preview">示例</span></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="data-remark">备注</label>
+                            <textarea class="form-control" id="data-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-data"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('system:dict:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('system:dict:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('system:dict:delete')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/system/dict.js}"></script>
+</body>
+</html>

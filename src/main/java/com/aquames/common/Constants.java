@@ -10,6 +10,31 @@ public final class Constants {
 
     /** 会话中保存当前登录用户的键 */
     public static final String SESSION_USER = "aquames_login_user";
+    /** 会话中保存当前登录用户菜单树的键 */
+    public static final String SESSION_MENUS = "aquames_login_menus";
+
+    /* ---------------- 公共状态（sys_user / sys_role / sys_dict_* / sys_menu） ---------------- */
+    public static final int STATUS_NORMAL = 0;
+    public static final int STATUS_DISABLED = 1;
+
+    /** 超级管理员角色标识 */
+    public static final String ROLE_KEY_ADMIN = "admin";
+    /** 内置管理员账号 ID（初始化脚本固定为 1，禁止停用/删除/改角色） */
+    public static final long ADMIN_USER_ID = 1L;
+    /** 全部权限通配标识 */
+    public static final String PERM_ALL = "*:*:*";
+
+    /* ---------------- 操作日志业务类型 sys_oper_log.business_type ---------------- */
+    public static final int LOG_BIZ_OTHER = 0;
+    public static final int LOG_BIZ_ADD = 1;
+    public static final int LOG_BIZ_UPDATE = 2;
+    public static final int LOG_BIZ_DELETE = 3;
+    public static final int LOG_BIZ_AUTH = 4;
+    public static final int LOG_BIZ_OUT = 5;
+
+    /** 操作日志状态：0 成功 / 1 失败 */
+    public static final int LOG_STATUS_SUCCESS = 0;
+    public static final int LOG_STATUS_FAIL = 1;
 
     /* ---------------- 工单状态 prod_work_order.wo_status ---------------- */
     public static final int WO_STATUS_DRAFT = 0;

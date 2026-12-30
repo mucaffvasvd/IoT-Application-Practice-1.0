@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.system.mapper.SysDictTypeMapper">
+
+    <select id="selectTypeList" parameterType="com.aquames.module.system.dto.DictTypeQueryDTO"
+            resultType="com.aquames.module.system.entity.SysDictType">
+        SELECT * FROM sys_dict_type
+        <where>
+            <if test="dictName != null and dictName != ''">
+                AND dict_name LIKE CONCAT('%', #{dictName}, '%')
+            </if>
+            <if test="dictType != null and dictType != ''">
+                AND dict_type LIKE CONCAT('%', #{dictType}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY dict_id ASC
+    </select>
+
+    <select id="selectTypeById" resultType="com.aquames.module.system.entity.SysDictType">
+        SELECT * FROM sys_dict_type WHERE dict_id = #{dictId}
+    </select>
+
+    <select id="selectTypeByCode" resultType="com.aquames.module.system.entity.SysDictType">
+        SELECT * FROM sys_dict_type WHERE dict_type = #{dictType}
+    </select>
+
+    <insert id="insertType" parameterType="com.aquames.module.system.entity.SysDictType"
+            useGeneratedKeys="true" keyProperty="dictId">
+        INSERT INTO sys_dict_type
+        (dict_name, dict_type, status, remark, create_by, create_time, update_by, update_time)
+        VALUES
+        (#{dictName}, #{dictType}, #{status}, #{remark}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateType" parameterType="com.aquames.module.system.entity.SysDictType">
+        UPDATE sys_dict_type
+        SET dict_name = #{dictName},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE dict_id = #{dictId}
+    </update>
+
+    <delete id="deleteTypeById">
+        DELETE FROM sys_dict_type WHERE dict_id = #{dictId}
+    </delete>
+
+    <select id="countByType" resultType="int">
+        SELECT COUNT(*) FROM sys_dict_type
+        WHERE dict_type = #{dictType}
+        <if test="excludeId != null">
+            AND dict_id != #{excludeId}
+        </if>
+    </select>
+</mapper>

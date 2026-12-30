@@ -13,7 +13,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebMvcConfig implements WebMvcConfigurer {
 
     private static final String[] STATIC_EXCLUDES = {
-            "/css/**", "/js/**", "/lib/**", "/images/**", "/favicon.ico", "/error"
+            "/css/**", "/js/**", "/lib/**", "/images/**", "/favicon.ico"
+    };
+
+    private static final String[] PUBLIC_PATHS = {
+            "/", "/login", "/logout", "/error", "/error/**"
     };
 
     private final LoginInterceptor loginInterceptor;
@@ -29,10 +33,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(loginInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(STATIC_EXCLUDES)
-                .excludePathPatterns("/", "/index", "/login", "/logout");
+                .excludePathPatterns(PUBLIC_PATHS);
 
         registry.addInterceptor(permissionInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns(STATIC_EXCLUDES);
+                .excludePathPatterns(STATIC_EXCLUDES)
+                .excludePathPatterns(PUBLIC_PATHS);
     }
 }

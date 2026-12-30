@@ -2,6 +2,7 @@ package com.aquames.framework.interceptor;
 
 import com.aquames.common.Constants;
 import com.aquames.common.Result;
+import com.aquames.framework.security.LoginUser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
@@ -11,7 +12,8 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 /**
- * 登录拦截器：未登录的页面请求重定向到 /login，Ajax/JSON 请求返回 401 Result。
+ * 登录拦截器：未登录的页面请求重定向到 /login，Ajax/JSON 请求返回 401 Result；
+ * 已登录时把当前用户、菜单树与当前路径放入 request 供页面渲染。
  */
 @Component
 public class LoginInterceptor implements HandlerInterceptor {
@@ -21,7 +23,17 @@ public class LoginInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         HttpSession session = request.getSession(false);
-        if (session != null && session.getAttribute(Constants.SESSION_USER) != null) {
+        Object attribute = session == null ? null : session.getAttribute(Constants.SESSION_USER);
+        if (attribute instanceof LoginUser) {
+            LoginUser user = (LoginUser) attribute;
+            request.setAttribute("loginUser", user);
+            request.setAttribute("menus", session.getAttribute(Constants.SESSION_MENUS));
+            String uri = request.getRequestURI();
+            String contextPath = request.getContextPath();
+            if (uri != null && contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
+                uri = uri.substring(contextPath.length());
+            }
+            request.setAttribute("currentPath", uri);
             return true;
         }
         if (isAjaxRequest(request)) {
@@ -36,6 +48,10 @@ public class LoginInterceptor implements HandlerInterceptor {
     }
 
     private boolean isAjaxRequest(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if (uri != null && uri.startsWith(request.getContextPath() + "/api/")) {
+            return true;
+        }
         String requestedWith = request.getHeader("X-Requested-With");
         if ("XMLHttpRequest".equalsIgnoreCase(requestedWith)) {
             return true;

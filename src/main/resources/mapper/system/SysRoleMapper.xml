@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.system.mapper.SysRoleMapper">
+
+    <select id="selectRoleList" parameterType="com.aquames.module.system.dto.RoleQueryDTO"
+            resultType="com.aquames.module.system.entity.SysRole">
+        SELECT * FROM sys_role
+        <where>
+            <if test="roleName != null and roleName != ''">
+                AND role_name LIKE CONCAT('%', #{roleName}, '%')
+            </if>
+            <if test="roleKey != null and roleKey != ''">
+                AND role_key LIKE CONCAT('%', #{roleKey}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY role_sort ASC, role_id ASC
+    </select>
+
+    <select id="selectRoleById" resultType="com.aquames.module.system.entity.SysRole">
+        SELECT * FROM sys_role WHERE role_id = #{roleId}
+    </select>
+
+    <select id="selectRoleByKey" resultType="com.aquames.module.system.entity.SysRole">
+        SELECT * FROM sys_role WHERE role_key = #{roleKey}
+    </select>
+
+    <select id="selectEnabledRoles" resultType="com.aquames.module.system.entity.SysRole">
+        SELECT * FROM sys_role WHERE status = 0 ORDER BY role_sort ASC, role_id ASC
+    </select>
+
+    <select id="selectRolesByUserId" resultType="com.aquames.module.system.entity.SysRole">
+        SELECT r.* FROM sys_role r
+        INNER JOIN sys_user_role ur ON ur.role_id = r.role_id
+        WHERE ur.user_id = #{userId} AND r.status = 0
+        ORDER BY r.role_sort ASC, r.role_id ASC
+    </select>
+
+    <insert id="insertRole" parameterType="com.aquames.module.system.entity.SysRole"
+            useGeneratedKeys="true" keyProperty="roleId">
+        INSERT INTO sys_role
+        (role_key, role_name, role_sort, data_scope, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{roleKey}, #{roleName}, #{roleSort}, #{dataScope}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateRole" parameterType="com.aquames.module.system.entity.SysRole">
+        UPDATE sys_role
+        SET role_key = #{roleKey},
+            role_name = #{roleName},
+            role_sort = #{roleSort},
+            data_scope = #{dataScope},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE role_id = #{roleId}
+    </update>
+
+    <delete id="deleteRoleById">
+        DELETE FROM sys_role WHERE role_id = #{roleId}
+    </delete>
+
+    <select id="countByRoleKey" resultType="int">
+        SELECT COUNT(*) FROM sys_role
+        WHERE role_key = #{roleKey}
+        <if test="excludeId != null">
+            AND role_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByIds" resultType="int">
+        SELECT COUNT(*) FROM sys_role
+        WHERE role_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+</mapper>

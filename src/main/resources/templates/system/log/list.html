@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('操作日志')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-journal-text me-1 text-primary"></i>操作日志</h2>
+                <button class="btn btn-success btn-sm" id="btn-export" th:if="${loginUser.hasPerm('system:log:export')}">
+                    <i class="bi bi-download me-1"></i>导出 CSV
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <label class="form-label" for="q-title">模块标题</label>
+                            <input type="text" class="form-control form-control-sm" id="q-title" placeholder="如 用户管理">
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <label class="form-label" for="q-operName">操作人</label>
+                            <input type="text" class="form-control form-control-sm" id="q-operName" placeholder="登录账号">
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <label class="form-label" for="q-businessType">业务类型</label>
+                            <select class="form-select form-select-sm" id="q-businessType">
+                                <option value="">全部</option>
+                                <option value="0">其它</option>
+                                <option value="1">新增</option>
+                                <option value="2">修改</option>
+                                <option value="3">删除</option>
+                                <option value="4">授权</option>
+                                <option value="5">出库</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <label class="form-label" for="q-status">操作状态</label>
+                            <select class="form-select form-select-sm" id="q-status">
+                                <option value="">全部</option>
+                                <option value="0">成功</option>
+                                <option value="1">失败</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <label class="form-label" for="q-startDate">开始日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-4 col-lg-2">
+                            <label class="form-label" for="q-endDate">结束日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>模块标题</th>
+                            <th>业务类型</th>
+                            <th>操作人</th>
+                            <th>操作部门</th>
+                            <th>请求方式 / 地址</th>
+                            <th>操作IP</th>
+                            <th>状态</th>
+                            <th>耗时(ms)</th>
+                            <th>操作时间</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="log-tbody">
+                        <tr><td colspan="11" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="log-total"></div>
+                    <nav id="log-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 日志详情弹窗 -->
+<div class="modal fade aq-modal" id="log-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="log-modal-title">操作日志详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 small mb-3">
+                    <div class="col-md-6"><span class="text-muted">日志ID：</span><span id="log-operId"></span></div>
+                    <div class="col-md-6"><span class="text-muted">操作状态：</span><span id="log-status"></span></div>
+                    <div class="col-md-6"><span class="text-muted">模块标题：</span><span id="log-title"></span></div>
+                    <div class="col-md-6"><span class="text-muted">业务类型：</span><span id="log-businessType"></span></div>
+                    <div class="col-md-6"><span class="text-muted">操作人：</span><span id="log-operName"></span></div>
+                    <div class="col-md-6"><span class="text-muted">操作部门：</span><span id="log-deptName"></span></div>
+                    <div class="col-md-6"><span class="text-muted">请求方式：</span><span id="log-requestMethod"></span></div>
+                    <div class="col-md-6"><span class="text-muted">操作IP：</span><span id="log-operIp"></span></div>
+                    <div class="col-md-12"><span class="text-muted">请求地址：</span><span id="log-operUrl" class="aq-code"></span></div>
+                    <div class="col-md-8"><span class="text-muted">方法名称：</span><span id="log-method" class="aq-code"></span></div>
+                    <div class="col-md-4"><span class="text-muted">耗时：</span><span id="log-costTime"></span> ms</div>
+                    <div class="col-md-12"><span class="text-muted">操作时间：</span><span id="log-operTime"></span></div>
+                </div>
+                <div class="mb-2">
+                    <div class="aq-form-label fw-semibold">请求参数（已脱敏）</div>
+                    <pre class="bg-light border rounded p-2 small mb-0" style="white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;" id="log-operParam">-</pre>
+                </div>
+                <div class="mb-2">
+                    <div class="aq-form-label fw-semibold">返回结果</div>
+                    <pre class="bg-light border rounded p-2 small mb-0" style="white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;" id="log-jsonResult">-</pre>
+                </div>
+                <div class="mb-1" id="log-error-wrap">
+                    <div class="aq-form-label fw-semibold text-danger">错误信息</div>
+                    <pre class="bg-danger-subtle border border-danger-subtle rounded p-2 small mb-0" style="white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;" id="log-errorMsg">-</pre>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/js/system/log.js}"></script>
+</body>
+</html>
