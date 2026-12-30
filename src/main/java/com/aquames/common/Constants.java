@@ -97,6 +97,16 @@ public final class Constants {
     public static final int COLLECT_TYPE_WEIGHT = 2;
     public static final int COLLECT_TYPE_COUNT = 3;
 
+    /* ---------------- 数据来源 col_record.source ---------------- */
+    public static final int COLLECT_SOURCE_MODBUS = 1;
+    public static final int COLLECT_SOURCE_CSV = 2;
+    public static final int COLLECT_SOURCE_MANUAL = 3;
+
+    /* ---------------- 记录状态 col_record.status ---------------- */
+    public static final int COLLECT_STATUS_NORMAL = 0;
+    public static final int COLLECT_STATUS_PARSE_FAIL = 1;
+    public static final int COLLECT_STATUS_VOID = 2;
+
     /* ---------------- 基础资料状态 ---------------- */
     /** 物料状态：0 停用 / 1 启用 */
     public static final int MATERIAL_DISABLED = 0;

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('采集记录')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-collection me-1 text-primary"></i>采集记录</h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary btn-sm" id="btn-add-manual" th:if="${loginUser.hasPerm('col:record:add')}">
+                        <i class="bi bi-plus-lg me-1"></i>手工补录
+                    </button>
+                    <button class="btn btn-outline-primary btn-sm" id="btn-open-replay" th:if="${loginUser.hasPerm('col:record:replay')}">
+                        <i class="bi bi-filetype-csv me-1"></i>CSV 回放
+                    </button>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-stationKeyword">工位编码 / 名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-stationKeyword" placeholder="如 ST01-01">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-equipmentKeyword">设备编码 / 名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-equipmentKeyword" placeholder="如 EQ001">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-collectType">采集类型</label>
+                            <select class="form-select form-select-sm" id="q-collectType"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-source">数据来源</label>
+                            <select class="form-select form-select-sm" id="q-source"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">记录状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">采集开始日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">采集结束日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>记录ID</th>
+                            <th>工位</th>
+                            <th>采集设备</th>
+                            <th>类型</th>
+                            <th>原始值</th>
+                            <th>解析值</th>
+                            <th>来源</th>
+                            <th>采集时间</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                        </tr>
+                        </thead>
+                        <tbody id="record-tbody">
+                        <tr><td colspan="10" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="record-total"></div>
+                    <nav id="record-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 手工补录弹窗 -->
+<div class="modal fade aq-modal" id="manual-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">手工补录采集记录</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="manual-form" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="manual-stationId">工位</label>
+                            <select class="form-select" id="manual-stationId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="manual-equipmentId">采集设备</label>
+                            <select class="form-select" id="manual-equipmentId"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label aq-required" for="manual-collectType">采集类型</label>
+                            <select class="form-select" id="manual-collectType"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="manual-slaveId">从站地址</label>
+                            <input type="number" class="form-control" id="manual-slaveId" min="1" max="247" step="1" placeholder="1~247，选填">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="manual-registerAddr">寄存器地址</label>
+                            <input type="number" class="form-control" id="manual-registerAddr" min="0" max="65535" step="1" placeholder="0~65535，选填">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label" for="manual-collectTime">采集时间</label>
+                            <input type="datetime-local" class="form-control" id="manual-collectTime" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="manual-rawValue">原始值</label>
+                            <input type="text" class="form-control" id="manual-rawValue" maxlength="100" placeholder="如 0x03E9 / 0x092E / 0x000C，与解析值至少填一项">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="manual-parsedValue">解析值</label>
+                            <input type="text" class="form-control" id="manual-parsedValue" maxlength="100" placeholder="卡号如 1001；重量如 2.35；盘数如 12">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="manual-remark">备注</label>
+                            <input type="text" class="form-control" id="manual-remark" maxlength="500" placeholder="选填，最多 500 字">
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-info-circle me-1"></i>原始值支持 0x 十六进制或十进制整数：卡号解析为十进制卡号（无单位）；重量按 16 位寄存器克数 ÷1000 保留 3 位小数（kg）；盘数为整数（单位 盘）。同时填写原始值与解析值时要求解析结果一致；采集时间留空取当前时间，不得晚于当前时间。
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-manual"><i class="bi bi-check-lg me-1"></i>提交补录</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CSV 回放弹窗 -->
+<div class="modal fade aq-modal" id="replay-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">CSV 回放采集记录</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label aq-form-label aq-required" for="replay-file">选择 CSV 文件（UTF-8 或 GBK，单次最多 1000 条数据）</label>
+                    <input type="file" class="form-control" id="replay-file" accept=".csv,text/csv">
+                </div>
+                <div class="alert alert-light border small mb-3">
+                    <div class="fw-semibold mb-1">表头与示例</div>
+                    <div class="mb-1">必填列：工位、采集类型、原始值（或解析值）；可选列：设备、从站地址、寄存器地址、采集时间、备注。表头支持 <code>station_code,equipment_code,collect_type,raw_value,slave_id,register_addr,collect_time,remark</code> 或中文列名。</div>
+                    <pre class="mb-2 small bg-white border rounded p-2" style="white-space: pre-wrap;">station_code,equipment_code,collect_type,raw_value,slave_id,register_addr,collect_time,remark
+ST01-01,EQ005,card,0x03E9,1,0,2026-12-29 18:00:00,CSV回放刷卡
+ST02-01,EQ001,weight,0x092E,2,0,2026-12-29 18:01:00,CSV回放称重
+ST06-01,EQ004,count,0x000C,3,0,2026-12-29 18:02:00,CSV回放盘数</pre>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-download-template"><i class="bi bi-download me-1"></i>下载 CSV 模板</button>
+                </div>
+                <div class="small text-muted mb-2">
+                    回放规则：来源固定为“CSV 回放”；工位/设备/类型/时间等结构校验失败的行跳过并计入失败；仅原始值无法解析的行仍会入库，记录状态为“解析失败”并计入解析失败数。
+                </div>
+                <div id="replay-result" class="d-none">
+                    <hr>
+                    <div class="alert alert-info py-2 small" id="replay-summary"></div>
+                    <div id="replay-errors-wrap" class="d-none">
+                        <div class="fw-semibold small text-danger mb-1">异常明细</div>
+                        <ul class="small text-danger mb-0" id="replay-errors" style="max-height: 180px; overflow-y: auto;"></ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">关闭</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-do-replay"><i class="bi bi-upload me-1"></i>开始回放</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('col:record:add')}]]*/ false,
+        replay: /*[[${loginUser.hasPerm('col:record:replay')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/collection/record.js}"></script>
+</body>
+</html>

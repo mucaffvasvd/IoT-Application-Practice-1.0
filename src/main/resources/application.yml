@@ -13,6 +13,8 @@ server:
 spring:
   application:
     name: aquames
+  profiles:
+    include: collect
   datasource:
     type: com.alibaba.druid.pool.DruidDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver

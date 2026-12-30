@@ -75,6 +75,13 @@
             <artifactId>spring-security-crypto</artifactId>
         </dependency>
 
+        <!-- 数据采集 Modbus RTU 串口通信（jSerialComm，无原生硬件时不会打开串口） -->
+        <dependency>
+            <groupId>com.fazecast</groupId>
+            <artifactId>jSerialComm</artifactId>
+            <version>2.11.0</version>
+        </dependency>
+
         <!-- Lombok -->
         <dependency>
             <groupId>org.projectlombok</groupId>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.collection.mapper.CollectionRecordMapper">
+
+    <sql id="recordVoColumns">
+        r.record_id, r.station_id, r.equipment_id, r.slave_id, r.register_addr, r.collect_type,
+        r.raw_value, r.parsed_value, r.parsed_unit, r.collect_time, r.source, r.status, r.remark,
+        r.create_by, r.create_time, r.update_by, r.update_time,
+        o.org_code AS station_code, o.org_name AS station_name,
+        e.equipment_code AS equipment_code, e.equipment_name AS equipment_name
+    </sql>
+
+    <select id="selectRecordList" parameterType="com.aquames.module.collection.dto.CollectRecordQueryDTO"
+            resultType="com.aquames.module.collection.vo.CollectRecordVO">
+        SELECT <include refid="recordVoColumns"/>
+        FROM col_record r
+        LEFT JOIN bas_organization o ON o.org_id = r.station_id
+        LEFT JOIN eqm_equipment e ON e.equipment_id = r.equipment_id
+        <where>
+            <if test="stationKeyword != null and stationKeyword != ''">
+                AND (o.org_code LIKE CONCAT('%', #{stationKeyword}, '%')
+                     OR o.org_name LIKE CONCAT('%', #{stationKeyword}, '%'))
+            </if>
+            <if test="equipmentKeyword != null and equipmentKeyword != ''">
+                AND (e.equipment_code LIKE CONCAT('%', #{equipmentKeyword}, '%')
+                     OR e.equipment_name LIKE CONCAT('%', #{equipmentKeyword}, '%'))
+            </if>
+            <if test="collectType != null">
+                AND r.collect_type = #{collectType}
+            </if>
+            <if test="source != null">
+                AND r.source = #{source}
+            </if>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.collect_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.collect_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY r.collect_time DESC, r.record_id DESC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.collection.entity.ColRecord">
+        SELECT record_id, station_id, equipment_id, slave_id, register_addr, collect_type,
+               raw_value, parsed_value, parsed_unit, collect_time, source, status, remark,
+               create_by, create_time, update_by, update_time
+        FROM col_record
+        WHERE record_id = #{recordId}
+    </select>
+
+    <select id="selectStations" resultType="com.aquames.module.base.entity.BasOrganization">
+        SELECT org_id, parent_id, ancestors, org_code, org_name, org_type, order_num, leader, phone, status
+        FROM bas_organization
+        WHERE org_type = 6
+        ORDER BY org_code ASC
+    </select>
+
+    <select id="selectStationById" resultType="com.aquames.module.base.entity.BasOrganization">
+        SELECT org_id, parent_id, ancestors, org_code, org_name, org_type, order_num, leader, phone, status
+        FROM bas_organization
+        WHERE org_id = #{orgId}
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.collection.entity.ColRecord"
+            useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO col_record
+        (station_id, equipment_id, slave_id, register_addr, collect_type, raw_value, parsed_value, parsed_unit,
+         collect_time, source, status, remark, create_by, create_time, update_by, update_time)
+        VALUES
+        (#{stationId}, #{equipmentId,jdbcType=BIGINT}, #{slaveId,jdbcType=INTEGER}, #{registerAddr,jdbcType=INTEGER},
+         #{collectType}, #{rawValue,jdbcType=VARCHAR}, #{parsedValue,jdbcType=VARCHAR}, #{parsedUnit,jdbcType=VARCHAR},
+         #{collectTime}, #{source}, #{status}, #{remark,jdbcType=VARCHAR},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <select id="selectStats" resultType="com.aquames.module.collection.vo.CollectStatsVO">
+        SELECT COUNT(*) AS total_count,
+               COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0) AS normal_count,
+               COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0) AS parse_fail_count,
+               COALESCE(SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), 0) AS void_count,
+               COALESCE(SUM(CASE WHEN collect_time &gt;= CURDATE()
+                                  AND collect_time &lt; DATE_ADD(CURDATE(), INTERVAL 1 DAY)
+                                 THEN 1 ELSE 0 END), 0) AS today_count
+        FROM col_record
+    </select>
+</mapper>

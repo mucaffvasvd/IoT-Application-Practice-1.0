@@ -17,6 +17,7 @@
 | 8 | `08_init_data.sql` | 初始化演示数据（先清空 36 张表再写入，可重复执行） | 约 600 行 |
 
 > 数据库结构口径（2026-12-30 已拍板）：库存扣减在**发布时**执行；`eqm_repair_order.fault_id` 改为普通索引 `idx_eqm_repair_fault`；复合唯一与索引清单一致。
+> W13 数据采集直接复用既有 `col_record` 表、`collect_*` 字典与 `col:*` 菜单权限，未改动 01～08 脚本（采集记录 5 条种子数据仍由 `08_init_data.sql` 写入）。
 > 69 个物理外键按设计规格书 3.3 节建立实线关系；`bas_organization.parent_id`（0=根节点自关联）与 `sys_dict_data.dict_type`（逻辑关联字典类型）不建物理外键。
 
 ## 2. 执行方式
@@ -74,3 +75,4 @@ for %f in (01_schema_sys.sql 02_schema_base.sql 03_schema_inv_prc.sql 04_schema_
   - `UPDATE inv_batch SET qty_available = -1` → `ERROR 1644 (45000): 库存可用数量不能为负数`（数据未变）；
   - `UPDATE inv_batch SET qty_available = qty_in + 1` → `ERROR 1644 (45000): 可用数量不能大于入库数量`（数据未变）；
   - 向不存在/非 1-2-3 状态工单插入 `qms_defect` → `ERROR 1644 (45000): 残次品必须关联已发布或执行中的工单`。
+- W13 采集记录实测：重置后 `col_record` 5 条种子（id1 card 0x03E9→1001 来源1；id2 weight 0x092E→2.350kg 来源1；id3 count 0x000C→12盘 来源1；id4 weight 0x08FC→2.300kg 来源2；id5 card 1008 来源3），手工补录/CSV 回放入库后字段与来源、状态、单位一致；测试结束已重置演示库恢复 5 条种子，`eqm_equipment.equipment_id=6` 为 status=0 正常。

@@ -1,5 +1,7 @@
 # 数据采集模块配置（W13 使用）
-# 启动时加 --spring.profiles.active=collect 可加载本文件
+# 本文件由 application.yml 的 spring.profiles.include=collect 默认加载；
+# 也可启动时显式加 --spring.profiles.active=collect。
+# enabled=false 时只保留手工补录 / CSV 回放，不启动定时 Modbus 轮询。
 aquames:
   collect:
     # 是否启用定时轮询采集（false 时只保留手工补录 / CSV 回放）
@@ -11,16 +13,24 @@ aquames:
       data-bits: 8
       stop-bits: 1
       parity: none
+    # 每个从站对应一个采集通道：type=card/weight/count；
+    # station-id 为 bas_organization 的工位 ID（org_type=6），equipment-id 为 eqm_equipment 设备 ID（可空）。
     slaves:
       - type: card
         slave-id: 1
         register-addr: 0
-        register-count: 10
+        register-count: 1
+        station-id: 11
+        equipment-id: 5
       - type: weight
         slave-id: 2
         register-addr: 0
         register-count: 1
+        station-id: 12
+        equipment-id: 1
       - type: count
         slave-id: 3
         register-addr: 0
         register-count: 1
+        station-id: 17
+        equipment-id: 4
