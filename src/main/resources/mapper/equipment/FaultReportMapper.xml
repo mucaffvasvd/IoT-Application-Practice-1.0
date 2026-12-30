@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.equipment.mapper.FaultReportMapper">
+
+    <sql id="faultVoColumns">
+        f.fault_id, f.fault_no, f.equipment_id, f.fault_desc, f.severity, f.reporter_id, f.report_time,
+        f.status, f.remark, f.create_by, f.create_time, f.update_by, f.update_time,
+        e.equipment_code AS equipment_code, e.equipment_name AS equipment_name,
+        e.equipment_type AS equipment_type, e.status AS equipment_status,
+        o.org_name AS org_name,
+        rep.emp_no AS reporter_no, rep.emp_name AS reporter_name
+    </sql>
+
+    <select id="selectFaultList" parameterType="com.aquames.module.equipment.dto.FaultQueryDTO"
+            resultType="com.aquames.module.equipment.vo.FaultVO">
+        SELECT <include refid="faultVoColumns"/>
+        FROM eqm_fault_report f
+        INNER JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        LEFT JOIN bas_organization o ON o.org_id = e.org_id
+        LEFT JOIN bas_employee rep ON rep.emp_id = f.reporter_id
+        <where>
+            <if test="faultNo != null and faultNo != ''">
+                AND f.fault_no LIKE CONCAT('%', #{faultNo}, '%')
+            </if>
+            <if test="equipmentKeyword != null and equipmentKeyword != ''">
+                AND (e.equipment_code LIKE CONCAT('%', #{equipmentKeyword}, '%')
+                     OR e.equipment_name LIKE CONCAT('%', #{equipmentKeyword}, '%'))
+            </if>
+            <if test="severity != null">
+                AND f.severity = #{severity}
+            </if>
+            <if test="status != null">
+                AND f.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND f.report_time &gt;= CONCAT(#{startDate}, ' 00:00:00')
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND f.report_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY CASE WHEN f.status = 0 THEN 0 WHEN f.status = 1 THEN 1 WHEN f.status = 2 THEN 2 WHEN f.status = 3 THEN 3 ELSE 4 END,
+                 f.report_time DESC, f.fault_id DESC
+    </select>
+
+    <select id="selectFaultVoById" resultType="com.aquames.module.equipment.vo.FaultVO">
+        SELECT <include refid="faultVoColumns"/>
+        FROM eqm_fault_report f
+        INNER JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        LEFT JOIN bas_organization o ON o.org_id = e.org_id
+        LEFT JOIN bas_employee rep ON rep.emp_id = f.reporter_id
+        WHERE f.fault_id = #{faultId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.equipment.entity.FaultReport">
+        SELECT fault_id, fault_no, equipment_id, fault_desc, severity, reporter_id, report_time,
+               status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_fault_report
+        WHERE fault_id = #{faultId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectPendingFaults" resultType="com.aquames.module.equipment.vo.FaultVO">
+        SELECT <include refid="faultVoColumns"/>
+        FROM eqm_fault_report f
+        INNER JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        LEFT JOIN bas_organization o ON o.org_id = e.org_id
+        LEFT JOIN bas_employee rep ON rep.emp_id = f.reporter_id
+        WHERE f.status = 0
+        ORDER BY f.report_time ASC, f.fault_id ASC
+    </select>
+
+    <select id="countActiveByEquipment" resultType="int">
+        SELECT COUNT(*) FROM eqm_fault_report
+        WHERE equipment_id = #{equipmentId}
+          AND status IN (0, 1, 2)
+    </select>
+
+    <select id="selectMaxFaultNoByPrefix" resultType="string">
+        SELECT MAX(fault_no) FROM eqm_fault_report
+        WHERE fault_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.equipment.entity.FaultReport"
+            useGeneratedKeys="true" keyProperty="faultId">
+        INSERT INTO eqm_fault_report
+        (fault_no, equipment_id, fault_desc, severity, reporter_id, report_time, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{faultNo}, #{equipmentId}, #{faultDesc}, #{severity}, #{reporterId}, #{reportTime}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE eqm_fault_report
+        SET status = #{status},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE fault_id = #{faultId}
+    </update>
+</mapper>

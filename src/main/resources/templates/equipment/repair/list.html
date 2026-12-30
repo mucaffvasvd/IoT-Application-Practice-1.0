@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('维修派工')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-tools me-1 text-primary"></i>维修派工</h2>
+            </div>
+
+            <!-- 待派工故障列表（有派工权限时显示） -->
+            <div class="aq-card mb-3" id="pending-card" th:if="${loginUser.hasPerm('eqm:repair:dispatch')}">
+                <div class="aq-card-body pb-0 d-flex align-items-center justify-content-between">
+                    <div class="fw-semibold"><i class="bi bi-hourglass-split me-1 text-warning"></i>待派工故障 <span class="badge text-bg-danger ms-1" id="pending-count">0</span></div>
+                    <div class="small text-muted">选择待派工故障后指定维修人，派工后设备状态置为“维修中”</div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table mb-0">
+                        <thead>
+                        <tr>
+                            <th>故障单号</th>
+                            <th>设备</th>
+                            <th>故障描述</th>
+                            <th>紧急程度</th>
+                            <th>上报人</th>
+                            <th>上报时间</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="pending-tbody">
+                        <tr><td colspan="7" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-repairNo">维修单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-repairNo" placeholder="如 RP20261230001">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-faultNo">故障单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-faultNo" placeholder="如 FR20261230001">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-equipmentKeyword">设备编码 / 名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-equipmentKeyword" placeholder="设备关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-repairerId">维修人</label>
+                            <select class="form-select form-select-sm" id="q-repairerId"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">派工单状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-12 col-lg-2 d-flex gap-2 justify-content-lg-end align-self-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>维修单号</th>
+                            <th>故障单号</th>
+                            <th>设备</th>
+                            <th>维修人</th>
+                            <th>派工时间</th>
+                            <th>开工时间</th>
+                            <th>完工时间</th>
+                            <th>维修结果</th>
+                            <th>状态</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="repair-tbody">
+                        <tr><td colspan="10" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="repair-total"></div>
+                    <nav id="repair-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 派工/改派弹窗 -->
+<div class="modal fade aq-modal" id="dispatch-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="dispatch-modal-title">故障派工</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="dispatch-form" onsubmit="return false;">
+                    <input type="hidden" id="dispatch-faultId">
+                    <input type="hidden" id="dispatch-mode" value="dispatch">
+                    <div class="alert alert-light border small mb-3" id="dispatch-info"></div>
+                    <div class="mb-3">
+                        <label class="form-label aq-form-label aq-required" for="dispatch-repairerId">维修人</label>
+                        <select class="form-select" id="dispatch-repairerId"></select>
+                        <div class="form-text" id="dispatch-repairer-hint">仅可选在职且已绑定启用账号的员工，设备维修员优先。</div>
+                    </div>
+                    <div class="mb-0 d-none" id="dispatch-reason-wrap">
+                        <label class="form-label aq-form-label aq-required" for="dispatch-reason">改派原因</label>
+                        <textarea class="form-control" id="dispatch-reason" rows="2" maxlength="300" placeholder="请填写改派原因，将记录在原派工单备注中"></textarea>
+                        <div class="form-text">改派仅允许在原派工单尚未开工时进行；原派工单将关闭，新派工单立即生效。</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-dispatch"><i class="bi bi-check-lg me-1"></i><span id="dispatch-submit-text">确认派工</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提交维修报告并完工弹窗 -->
+<div class="modal fade aq-modal" id="finish-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">提交维修报告并完工</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="finish-form" onsubmit="return false;">
+                    <input type="hidden" id="finish-repairId">
+                    <div class="alert alert-light border small mb-3" id="finish-info"></div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label aq-form-label aq-required" for="finish-repairMeasure">维修措施</label>
+                            <textarea class="form-control" id="finish-repairMeasure" rows="3" maxlength="500" placeholder="填写故障原因排查与维修处理措施，如 重新校准零点并紧固秤台"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="finish-replacedParts">更换备件</label>
+                            <input type="text" class="form-control" id="finish-replacedParts" maxlength="200" placeholder="选填，如 称重传感器 1 只">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="finish-workHours">维修工时（小时）</label>
+                            <input type="number" class="form-control" id="finish-workHours" min="0" step="0.01" placeholder="选填，如 1.20">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="finish-repairResult">维修结果</label>
+                            <input type="text" class="form-control" id="finish-repairResult" list="repair-result-list" maxlength="100" placeholder="选择或输入，如 已修复">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="finish-remark">备注</label>
+                            <textarea class="form-control" id="finish-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>维修措施与维修结果必填；提交完工后派工单置为“已完工”，故障单置为“已完工”，设备状态恢复为“正常”。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-finish"><i class="bi bi-check-lg me-1"></i>确认完工</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 维修单详情弹窗 -->
+<div class="modal fade aq-modal" id="detail-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">维修单详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body" id="detail-body"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<datalist id="repair-result-list">
+    <option value="已修复"></option>
+    <option value="需外修"></option>
+    <option value="建议报废"></option>
+</datalist>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        dispatch: /*[[${loginUser.hasPerm('eqm:repair:dispatch')}]]*/ false,
+        start: /*[[${loginUser.hasPerm('eqm:repair:start')}]]*/ false,
+        finish: /*[[${loginUser.hasPerm('eqm:repair:finish')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/equipment/repair.js}"></script>
+</body>
+</html>

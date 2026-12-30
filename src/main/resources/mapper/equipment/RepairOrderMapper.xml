@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.equipment.mapper.RepairOrderMapper">
+
+    <sql id="repairVoColumns">
+        r.repair_id, r.repair_no, r.fault_id, r.repairer_id, r.dispatch_by, r.dispatch_time,
+        r.start_time, r.finish_time, r.repair_measure, r.replaced_parts, r.work_hours,
+        r.repair_result, r.status, r.remark, r.create_by, r.create_time, r.update_by, r.update_time,
+        f.fault_no AS fault_no, f.fault_desc AS fault_desc, f.severity AS fault_severity,
+        f.status AS fault_status, f.report_time AS report_time,
+        e.equipment_id AS equipment_id, e.equipment_code AS equipment_code, e.equipment_name AS equipment_name,
+        rep.emp_name AS reporter_name,
+        emp.emp_no AS repairer_no, emp.emp_name AS repairer_name,
+        u.nick_name AS dispatch_by_name
+    </sql>
+
+    <select id="selectRepairList" parameterType="com.aquames.module.equipment.dto.RepairQueryDTO"
+            resultType="com.aquames.module.equipment.vo.RepairOrderVO">
+        SELECT <include refid="repairVoColumns"/>
+        FROM eqm_repair_order r
+        INNER JOIN eqm_fault_report f ON f.fault_id = r.fault_id
+        INNER JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        LEFT JOIN bas_employee emp ON emp.emp_id = r.repairer_id
+        LEFT JOIN bas_employee rep ON rep.emp_id = f.reporter_id
+        LEFT JOIN sys_user u ON u.user_id = r.dispatch_by
+        <where>
+            <if test="repairNo != null and repairNo != ''">
+                AND r.repair_no LIKE CONCAT('%', #{repairNo}, '%')
+            </if>
+            <if test="faultNo != null and faultNo != ''">
+                AND f.fault_no LIKE CONCAT('%', #{faultNo}, '%')
+            </if>
+            <if test="equipmentKeyword != null and equipmentKeyword != ''">
+                AND (e.equipment_code LIKE CONCAT('%', #{equipmentKeyword}, '%')
+                     OR e.equipment_name LIKE CONCAT('%', #{equipmentKeyword}, '%'))
+            </if>
+            <if test="repairerId != null">
+                AND r.repairer_id = #{repairerId}
+            </if>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+        </where>
+        ORDER BY r.repair_id DESC
+    </select>
+
+    <select id="selectRepairVoById" resultType="com.aquames.module.equipment.vo.RepairOrderVO">
+        SELECT <include refid="repairVoColumns"/>
+        FROM eqm_repair_order r
+        INNER JOIN eqm_fault_report f ON f.fault_id = r.fault_id
+        INNER JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        LEFT JOIN bas_employee emp ON emp.emp_id = r.repairer_id
+        LEFT JOIN bas_employee rep ON rep.emp_id = f.reporter_id
+        LEFT JOIN sys_user u ON u.user_id = r.dispatch_by
+        WHERE r.repair_id = #{repairId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.equipment.entity.RepairOrder">
+        SELECT repair_id, repair_no, fault_id, repairer_id, dispatch_by, dispatch_time,
+               start_time, finish_time, repair_measure, replaced_parts, work_hours,
+               repair_result, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_repair_order
+        WHERE repair_id = #{repairId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.equipment.entity.RepairOrder">
+        SELECT repair_id, repair_no, fault_id, repairer_id, dispatch_by, dispatch_time,
+               start_time, finish_time, repair_measure, replaced_parts, work_hours,
+               repair_result, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_repair_order
+        WHERE repair_id = #{repairId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectActiveByFaultIdForUpdate" resultType="com.aquames.module.equipment.entity.RepairOrder">
+        SELECT repair_id, repair_no, fault_id, repairer_id, dispatch_by, dispatch_time,
+               start_time, finish_time, repair_measure, replaced_parts, work_hours,
+               repair_result, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_repair_order
+        WHERE fault_id = #{faultId}
+          AND status IN (0, 1, 2)
+        ORDER BY repair_id DESC
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectMaxRepairNoByPrefix" resultType="string">
+        SELECT MAX(repair_no) FROM eqm_repair_order
+        WHERE repair_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.equipment.entity.RepairOrder"
+            useGeneratedKeys="true" keyProperty="repairId">
+        INSERT INTO eqm_repair_order
+        (repair_no, fault_id, repairer_id, dispatch_by, dispatch_time, start_time, finish_time,
+         repair_measure, replaced_parts, work_hours, repair_result, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{repairNo}, #{faultId}, #{repairerId}, #{dispatchBy}, #{dispatchTime}, #{startTime}, #{finishTime},
+         #{repairMeasure}, #{replacedParts}, #{workHours}, #{repairResult}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateCloseForReassign">
+        UPDATE eqm_repair_order
+        SET status = 3,
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE repair_id = #{repairId}
+    </update>
+
+    <update id="updateStart">
+        UPDATE eqm_repair_order
+        SET status = 1,
+            start_time = #{startTime},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE repair_id = #{repairId}
+    </update>
+
+    <update id="updateFinish">
+        UPDATE eqm_repair_order
+        SET status = 2,
+            finish_time = #{finishTime},
+            repair_measure = #{repairMeasure},
+            replaced_parts = #{replacedParts},
+            work_hours = #{workHours},
+            repair_result = #{repairResult},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE repair_id = #{repairId}
+    </update>
+
+    <update id="updateClose">
+        UPDATE eqm_repair_order
+        SET status = 3,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE repair_id = #{repairId}
+    </update>
+</mapper>

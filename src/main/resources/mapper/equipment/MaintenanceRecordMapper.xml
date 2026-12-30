@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.equipment.mapper.MaintenanceRecordMapper">
+
+    <select id="selectRecordList" parameterType="com.aquames.module.equipment.dto.RecordQueryDTO"
+            resultType="com.aquames.module.equipment.vo.MaintenanceRecordVO">
+        SELECT r.record_id, r.plan_id, r.equipment_id, r.done_date, r.executor_id, r.result, r.cost, r.remark,
+               r.create_by, r.create_time, r.update_by, r.update_time,
+               e.equipment_code AS equipment_code, e.equipment_name AS equipment_name,
+               p.plan_name AS plan_name, p.cycle_days AS cycle_days,
+               emp.emp_no AS executor_no, emp.emp_name AS executor_name
+        FROM eqm_maintenance_record r
+        INNER JOIN eqm_equipment e ON e.equipment_id = r.equipment_id
+        LEFT JOIN eqm_maintenance_plan p ON p.plan_id = r.plan_id
+        LEFT JOIN bas_employee emp ON emp.emp_id = r.executor_id
+        <where>
+            <if test="equipmentKeyword != null and equipmentKeyword != ''">
+                AND (e.equipment_code LIKE CONCAT('%', #{equipmentKeyword}, '%')
+                     OR e.equipment_name LIKE CONCAT('%', #{equipmentKeyword}, '%'))
+            </if>
+            <if test="planName != null and planName != ''">
+                AND p.plan_name LIKE CONCAT('%', #{planName}, '%')
+            </if>
+            <if test="executorName != null and executorName != ''">
+                AND emp.emp_name LIKE CONCAT('%', #{executorName}, '%')
+            </if>
+            <if test="result != null and result != ''">
+                AND r.result = #{result}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.done_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.done_date &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY r.done_date DESC, r.record_id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.equipment.entity.MaintenanceRecord"
+            useGeneratedKeys="true" keyProperty="recordId">
+        INSERT INTO eqm_maintenance_record
+        (plan_id, equipment_id, done_date, executor_id, result, cost, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{planId}, #{equipmentId}, #{doneDate}, #{executorId}, #{result}, #{cost}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <select id="countByPlanId" resultType="int">
+        SELECT COUNT(*) FROM eqm_maintenance_record WHERE plan_id = #{planId}
+    </select>
+</mapper>

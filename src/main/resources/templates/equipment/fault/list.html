@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('故障上报')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-exclamation-triangle me-1 text-primary"></i>故障上报</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-fault" th:if="${loginUser.hasPerm('eqm:fault:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增故障上报
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-faultNo">故障单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-faultNo" placeholder="如 FR20261230001">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-equipmentKeyword">设备编码 / 名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-equipmentKeyword" placeholder="设备关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-severity">紧急程度</label>
+                            <select class="form-select form-select-sm" id="q-severity"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">故障状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">上报开始日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">上报结束日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>故障单号</th>
+                            <th>设备</th>
+                            <th>故障描述</th>
+                            <th>紧急程度</th>
+                            <th>上报人</th>
+                            <th>上报时间</th>
+                            <th>故障状态</th>
+                            <th>备注</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="fault-tbody">
+                        <tr><td colspan="9" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="fault-total"></div>
+                    <nav id="fault-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 新增故障上报弹窗 -->
+<div class="modal fade aq-modal" id="fault-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新增故障上报</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="fault-form" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="fault-equipmentId">故障设备</label>
+                            <select class="form-select" id="fault-equipmentId"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label aq-required" for="fault-severity">紧急程度</label>
+                            <select class="form-select" id="fault-severity"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label aq-form-label aq-required" for="fault-reportTime">上报时间</label>
+                            <input type="datetime-local" class="form-control" id="fault-reportTime">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label aq-required" for="fault-faultDesc">故障描述</label>
+                            <textarea class="form-control" id="fault-faultDesc" rows="3" maxlength="500" placeholder="描述故障现象，如 开机后触摸屏无响应，无法录入烘烤温度"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="fault-reporterId">上报人</label>
+                            <select class="form-select" id="fault-reporterId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="fault-remark">备注</label>
+                            <input type="text" class="form-control" id="fault-remark" maxlength="500" placeholder="选填">
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>已停用或报废的设备不能上报；同一设备同一时间只允许一张处理中（待派工/已派工/维修中）的故障单。上报时间留空时取当前时间。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-fault"><i class="bi bi-check-lg me-1"></i>提交上报</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 故障详情弹窗 -->
+<div class="modal fade aq-modal" id="fault-detail-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">故障详情</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body" id="fault-detail-body"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 故障派工弹窗（仅派工权限可用） -->
+<div class="modal fade aq-modal" id="fault-dispatch-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">故障派工</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="fault-dispatch-form" onsubmit="return false;">
+                    <input type="hidden" id="fault-dispatch-faultId">
+                    <div class="alert alert-light border small mb-3" id="fault-dispatch-info"></div>
+                    <div class="mb-3">
+                        <label class="form-label aq-form-label aq-required" for="fault-dispatch-repairerId">维修人</label>
+                        <select class="form-select" id="fault-dispatch-repairerId"></select>
+                        <div class="form-text">仅可选在职且已绑定启用账号的员工，设备维修员优先。派工后设备状态置为“维修中”。</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-fault-dispatch"><i class="bi bi-check-lg me-1"></i>确认派工</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('eqm:fault:add')}]]*/ false,
+        dispatch: /*[[${loginUser.hasPerm('eqm:repair:dispatch')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/equipment/fault.js}"></script>
+</body>
+</html>

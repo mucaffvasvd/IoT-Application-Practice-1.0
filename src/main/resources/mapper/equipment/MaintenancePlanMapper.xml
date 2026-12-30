@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.equipment.mapper.MaintenancePlanMapper">
+
+    <sql id="planVoColumns">
+        p.plan_id, p.equipment_id, p.plan_name, p.content, p.cycle_days, p.last_date, p.next_date,
+        p.owner_id, p.status, p.remark, p.create_by, p.create_time, p.update_by, p.update_time,
+        e.equipment_code AS equipment_code, e.equipment_name AS equipment_name,
+        e.status AS equipment_status,
+        emp.emp_no AS owner_no, emp.emp_name AS owner_name
+    </sql>
+
+    <select id="selectPlanList" parameterType="com.aquames.module.equipment.dto.PlanQueryDTO"
+            resultType="com.aquames.module.equipment.vo.MaintenancePlanVO">
+        SELECT <include refid="planVoColumns"/>
+        FROM eqm_maintenance_plan p
+        INNER JOIN eqm_equipment e ON e.equipment_id = p.equipment_id
+        LEFT JOIN bas_employee emp ON emp.emp_id = p.owner_id
+        <where>
+            <if test="planName != null and planName != ''">
+                AND p.plan_name LIKE CONCAT('%', #{planName}, '%')
+            </if>
+            <if test="equipmentKeyword != null and equipmentKeyword != ''">
+                AND (e.equipment_code LIKE CONCAT('%', #{equipmentKeyword}, '%')
+                     OR e.equipment_name LIKE CONCAT('%', #{equipmentKeyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND p.status = #{status}
+            </if>
+        </where>
+        ORDER BY CASE WHEN p.status = 2 THEN 0 WHEN p.status = 1 THEN 1 ELSE 2 END,
+                 p.next_date ASC, p.plan_id ASC
+    </select>
+
+    <select id="selectPlanVoById" resultType="com.aquames.module.equipment.vo.MaintenancePlanVO">
+        SELECT <include refid="planVoColumns"/>
+        FROM eqm_maintenance_plan p
+        INNER JOIN eqm_equipment e ON e.equipment_id = p.equipment_id
+        LEFT JOIN bas_employee emp ON emp.emp_id = p.owner_id
+        WHERE p.plan_id = #{planId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.equipment.entity.MaintenancePlan">
+        SELECT plan_id, equipment_id, plan_name, content, cycle_days, last_date, next_date,
+               owner_id, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_maintenance_plan
+        WHERE plan_id = #{planId}
+        FOR UPDATE
+    </select>
+
+    <update id="markDuePlans">
+        UPDATE eqm_maintenance_plan
+        SET status = 2,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE status = 1
+          AND next_date &lt;= CURDATE()
+    </update>
+
+    <insert id="insert" parameterType="com.aquames.module.equipment.entity.MaintenancePlan"
+            useGeneratedKeys="true" keyProperty="planId">
+        INSERT INTO eqm_maintenance_plan
+        (equipment_id, plan_name, content, cycle_days, last_date, next_date, owner_id, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{equipmentId}, #{planName}, #{content}, #{cycleDays}, #{lastDate}, #{nextDate}, #{ownerId}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.equipment.entity.MaintenancePlan">
+        UPDATE eqm_maintenance_plan
+        SET equipment_id = #{equipmentId},
+            plan_name = #{planName},
+            content = #{content},
+            cycle_days = #{cycleDays},
+            last_date = #{lastDate},
+            next_date = #{nextDate},
+            owner_id = #{ownerId},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE plan_id = #{planId}
+    </update>
+
+    <update id="updateAfterExecute">
+        UPDATE eqm_maintenance_plan
+        SET last_date = #{lastDate},
+            next_date = #{nextDate},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE plan_id = #{planId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM eqm_maintenance_plan WHERE plan_id = #{planId}
+    </delete>
+
+    <select id="countRecordsByPlanId" resultType="int">
+        SELECT COUNT(*) FROM eqm_maintenance_record WHERE plan_id = #{planId}
+    </select>
+</mapper>

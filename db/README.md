@@ -48,11 +48,11 @@ for %f in (01_schema_sys.sql 02_schema_base.sql 03_schema_inv_prc.sql 04_schema_
 | `planner` | 生产计划员 | 郑洁 | E010 | 订单、工单、派工、工单进度/订单汇总/成品率/残次品统计（只读基础资料与库存） |
 | `warehouse` | 仓储管理员 | 冯军 | E011 | 库存批次（查询/入库/调整）、库存流水、物料库存汇总 |
 | `process` | 工艺数据员 | 何敏 | E012 | 组织/员工/物料/BOM、工序、路线、路线工序、工序工站 |
-| `operator` | 车间操作员 | 张伟 | E001 | 上岗/下岗登记、生产报工、采集记录补录/回放 |
+| `operator` | 车间操作员 | 张伟 | E001 | 上岗/下岗登记、生产报工、采集记录补录/回放、设备故障上报 |
 | `qc` | 质检员 | 周涛 | E008 | 残次品、违规记录、异常工序、成品率、残次品汇总、追溯、绩效、工单只读 |
 | `repair` | 设备维修员 | 吴刚 | E009 | 设备台账、保养计划/记录、故障上报、维修派工 |
 
-菜单/权限点按 `模块:实体:动作` 命名（如 `prod:wo:publish`、`qms:defect:add`、`inv:batch:query`），`sys_menu` 共 130 条（9 个目录、38 个菜单、83 个按钮），`sys_role_menu` 共 260 条。字典 `sys_dict_type` 32 类、`sys_dict_data` 109 条（含 `wo_status`、`order_status`、`inv_biz_type`、`fault_status`、`repair_status`、`equipment_status`、`collect_type` 等）。
+菜单/权限点按 `模块:实体:动作` 命名（如 `prod:wo:publish`、`qms:defect:add`、`inv:batch:query`），`sys_menu` 共 130 条（9 个目录、38 个菜单、83 个按钮），`sys_role_menu` 共 263 条（含 `operator` 设备故障上报 3 项权限）。字典 `sys_dict_type` 32 类、`sys_dict_data` 109 条（含 `wo_status`、`order_status`、`inv_biz_type`、`fault_status`、`repair_status`、`equipment_status`、`collect_type` 等）。
 
 ## 4. 演示数据要点
 

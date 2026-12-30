@@ -87,6 +87,11 @@ public final class Constants {
     public static final int EQUIP_STATUS_DISABLED = 3;
     public static final int EQUIP_STATUS_SCRAPPED = 4;
 
+    /* ---------------- 保养计划状态 eqm_maintenance_plan.status ---------------- */
+    public static final int PLAN_STATUS_DISABLED = 0;
+    public static final int PLAN_STATUS_ENABLED = 1;
+    public static final int PLAN_STATUS_DUE = 2;
+
     /* ---------------- 采集类型 col_record.collect_type ---------------- */
     public static final int COLLECT_TYPE_CARD = 1;
     public static final int COLLECT_TYPE_WEIGHT = 2;

@@ -52,6 +52,40 @@
         WHERE e.equipment_id = #{equipmentId}
     </select>
 
+    <select id="selectById" resultType="com.aquames.module.equipment.entity.EqmEquipment">
+        SELECT equipment_id, equipment_code, equipment_name, equipment_type, spec, org_id,
+               purchase_date, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_equipment
+        WHERE equipment_id = #{equipmentId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.equipment.entity.EqmEquipment">
+        SELECT equipment_id, equipment_code, equipment_name, equipment_type, spec, org_id,
+               purchase_date, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_equipment
+        WHERE equipment_id = #{equipmentId}
+        FOR UPDATE
+    </select>
+
+    <update id="updateStatus">
+        UPDATE eqm_equipment
+        SET status = #{status},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE equipment_id = #{equipmentId}
+    </update>
+
+    <select id="selectRepairerOptions" resultType="com.aquames.module.base.entity.BasEmployee">
+        SELECT DISTINCT e.emp_id, e.emp_no, e.emp_name, e.gender, e.card_no, e.phone, e.post,
+               e.org_id, e.station_id, e.hire_date, e.status,
+               e.create_by, e.create_time, e.update_by, e.update_time
+        FROM bas_employee e
+        INNER JOIN sys_user u ON u.emp_no = e.emp_no
+        WHERE e.status = 0
+          AND u.status = 0
+        ORDER BY CASE WHEN e.post LIKE '%维修%' THEN 0 ELSE 1 END, e.emp_no ASC
+    </select>
+
     <select id="countByCode" resultType="int">
         SELECT COUNT(*) FROM eqm_equipment
         WHERE equipment_code = #{equipmentCode}

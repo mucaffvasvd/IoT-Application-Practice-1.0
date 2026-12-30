@@ -244,7 +244,7 @@ INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES
 (6, 6),
 (7, 7);
 
--- sys_role_menu（角色菜单表）：260 条
+-- sys_role_menu（角色菜单表）：263 条
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 (1, 1000),
 (1, 1100),
@@ -469,6 +469,9 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 (5, 8100),
 (5, 8101),
 (5, 8102),
+(5, 7000),
+(5, 7400),
+(5, 7401),
 (6, 5000),
 (6, 5200),
 (6, 6000),
