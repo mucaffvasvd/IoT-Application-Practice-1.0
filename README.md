@@ -22,7 +22,7 @@
 |---|---|---|---|
 | JDK | Temurin 8 (1.8.0_514) | `D:\dev\jdk8` | 用户环境变量 `JAVA_HOME=D:\dev\jdk8`；`D:\dev\jdk8\bin` 已加入用户 PATH |
 | Maven | 3.9.16 | `D:\dev\apache-maven-3.9.16` | 阿里云镜像，本地仓库 `D:\maven\repository`；用户变量 `MAVEN_HOME` |
-| IDEA | IntelliJ IDEA Community 2025.3 | `D:\dev\idea`（见下） | 首次打开选择工程根目录 `AquaMES`，Project SDK 选 `D:\dev\jdk8` |
+| IDEA | IntelliJ IDEA Community 2025.3 | `D:\dev\idea\bin\idea64.exe` | 桌面/开始菜单已有快捷方式；首次打开选择工程根目录 `AquaMES`，Project SDK 选 `D:\dev\jdk8` |
 | MySQL | 8.4.9（服务名 `MySQL`，端口 3306） | `D:\MySQL\server` | 库 `aquames`，字符集 `utf8mb4 / utf8mb4_general_ci` |
 | 数据库账号 | `aquames` / `aquames123` | 仅本地开发用 | 只对 `aquames.*` 有权限；正式部署请改密并写入 `application-local.yml` |
 | Git | 2.55 | 系统安装 | 分支 `main`（稳定）/ `dev`（集成）/ `feature/Wxx-*` |
