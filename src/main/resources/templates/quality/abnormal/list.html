@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('异常工序')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-activity me-1 text-primary"></i>异常工序</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-abnormal" th:if="${loginUser.hasPerm('qms:abnormal:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>异常登记
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-woNo">工单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-woNo" placeholder="工单号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-processName">工序名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-processName" placeholder="工序名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-abnormalType">异常类型</label>
+                            <input type="text" class="form-control form-control-sm" id="q-abnormalType" placeholder="如 温度异常">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-handleStatus">处理状态</label>
+                            <select class="form-select form-select-sm" id="q-handleStatus"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">发现开始日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">发现结束日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 col-lg-12 d-flex gap-2 justify-content-lg-end align-self-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>工单号</th>
+                            <th>产品</th>
+                            <th>工序</th>
+                            <th>异常类型</th>
+                            <th>异常描述</th>
+                            <th>发现时间</th>
+                            <th>发现人</th>
+                            <th>处理人</th>
+                            <th>处理状态</th>
+                            <th>处理结果</th>
+                            <th>关闭时间</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="abnormal-tbody">
+                        <tr><td colspan="12" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="abnormal-total"></div>
+                    <nav id="abnormal-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 异常工序登记弹窗 -->
+<div class="modal fade aq-modal" id="abnormal-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">异常工序登记</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="abnormal-form" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="abnormal-woId">工单</label>
+                            <select class="form-select" id="abnormal-woId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="abnormal-processId">工序</label>
+                            <select class="form-select" id="abnormal-processId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="abnormal-abnormalType">异常类型</label>
+                            <input type="text" class="form-control" id="abnormal-abnormalType" list="abnormal-type-list" maxlength="50" placeholder="可选择或输入，如 温度异常">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="abnormal-finderId">发现人</label>
+                            <select class="form-select" id="abnormal-finderId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="abnormal-findTime">发现时间</label>
+                            <input type="datetime-local" class="form-control" id="abnormal-findTime">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="abnormal-abnormalDesc">异常描述</label>
+                            <textarea class="form-control" id="abnormal-abnormalDesc" rows="3" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>异常工序须关联已发布、生产中或已完工的工单，且工序属于该工单；发现时间留空时取当前时间。登记后状态为待处理。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-abnormal"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 异常工序处理弹窗 -->
+<div class="modal fade aq-modal" id="abnormal-handle-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">异常工序处理</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="abnormal-handle-form" onsubmit="return false;">
+                    <input type="hidden" id="abnormal-handle-id">
+                    <div class="alert alert-light border small mb-3" id="abnormal-handle-info"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="abnormal-handle-status">处理状态</label>
+                            <select class="form-select" id="abnormal-handle-status"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="abnormal-handle-handlerId">处理人</label>
+                            <select class="form-select" id="abnormal-handle-handlerId"></select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="abnormal-handle-result">处理结果</label>
+                            <textarea class="form-control" id="abnormal-handle-result" rows="3" maxlength="500" placeholder="处理中可选填；关闭异常工序时必填"></textarea>
+                            <div class="form-text">处理中可多次更新处理结果；选择“已关闭”时必须填写处理结果，关闭后不可再处理。</div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-abnormal-handle"><i class="bi bi-check-lg me-1"></i>提交处理</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<datalist id="abnormal-type-list">
+    <option value="温度异常"></option>
+    <option value="设备停机"></option>
+    <option value="物料短缺"></option>
+    <option value="工艺参数异常"></option>
+    <option value="人员缺岗"></option>
+</datalist>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('qms:abnormal:add')}]]*/ false,
+        handle: /*[[${loginUser.hasPerm('qms:abnormal:handle')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/quality/abnormal.js}"></script>
+</body>
+</html>

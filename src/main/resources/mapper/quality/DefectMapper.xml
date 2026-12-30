@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.quality.mapper.DefectMapper">
+
+    <sql id="defectVoColumns">
+        d.defect_id, d.defect_no, d.wo_id, d.process_id, d.emp_id, d.defect_qty,
+        d.defect_type, d.handle_method, d.handle_status, d.reporter_id, d.report_time, d.remark,
+        d.create_by, d.create_time, d.update_by, d.update_time,
+        w.wo_no, m.material_name AS product_name,
+        p.process_code, p.process_name,
+        e.emp_no, e.emp_name,
+        r.emp_name AS reporter_name
+    </sql>
+
+    <sql id="defectVoJoins">
+        FROM qms_defect d
+        LEFT JOIN prod_work_order w ON w.wo_id = d.wo_id
+        LEFT JOIN bas_material m ON m.material_id = w.product_id
+        LEFT JOIN prc_process p ON p.process_id = d.process_id
+        LEFT JOIN bas_employee e ON e.emp_id = d.emp_id
+        LEFT JOIN bas_employee r ON r.emp_id = d.reporter_id
+    </sql>
+
+    <select id="selectDefectList" parameterType="com.aquames.module.quality.dto.DefectQueryDTO"
+            resultType="com.aquames.module.quality.vo.DefectVO">
+        SELECT <include refid="defectVoColumns"/>
+        <include refid="defectVoJoins"/>
+        <where>
+            <if test="defectNo != null and defectNo != ''">
+                AND d.defect_no LIKE CONCAT('%', #{defectNo}, '%')
+            </if>
+            <if test="woNo != null and woNo != ''">
+                AND w.wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="processName != null and processName != ''">
+                AND p.process_name LIKE CONCAT('%', #{processName}, '%')
+            </if>
+            <if test="empName != null and empName != ''">
+                AND e.emp_name LIKE CONCAT('%', #{empName}, '%')
+            </if>
+            <if test="defectType != null and defectType != ''">
+                AND d.defect_type LIKE CONCAT('%', #{defectType}, '%')
+            </if>
+            <if test="handleStatus != null">
+                AND d.handle_status = #{handleStatus}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND d.report_time &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND d.report_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY d.report_time DESC, d.defect_id DESC
+    </select>
+
+    <select id="selectDefectVoById" resultType="com.aquames.module.quality.vo.DefectVO">
+        SELECT <include refid="defectVoColumns"/>
+        <include refid="defectVoJoins"/>
+        WHERE d.defect_id = #{defectId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.quality.entity.DefectRecord">
+        SELECT defect_id, defect_no, wo_id, process_id, emp_id, defect_qty,
+               defect_type, handle_method, handle_status, reporter_id, report_time, remark,
+               create_by, create_time, update_by, update_time
+        FROM qms_defect
+        WHERE defect_id = #{defectId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.quality.entity.DefectRecord">
+        SELECT defect_id, defect_no, wo_id, process_id, emp_id, defect_qty,
+               defect_type, handle_method, handle_status, reporter_id, report_time, remark,
+               create_by, create_time, update_by, update_time
+        FROM qms_defect
+        WHERE defect_id = #{defectId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectMaxDefectNoByPrefix" resultType="java.lang.String">
+        SELECT MAX(defect_no) FROM qms_defect
+        WHERE defect_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.quality.entity.DefectRecord"
+            useGeneratedKeys="true" keyProperty="defectId">
+        INSERT INTO qms_defect
+        (defect_no, wo_id, process_id, emp_id, defect_qty, defect_type, handle_method,
+         handle_status, reporter_id, report_time, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{defectNo}, #{woId}, #{processId}, #{empId}, #{defectQty}, #{defectType}, #{handleMethod},
+         #{handleStatus}, #{reporterId}, #{reportTime}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateHandle" parameterType="com.aquames.module.quality.entity.DefectRecord">
+        UPDATE qms_defect
+        SET handle_status = #{handleStatus},
+            handle_method = #{handleMethod,jdbcType=VARCHAR},
+            remark = #{remark,jdbcType=VARCHAR},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE defect_id = #{defectId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM qms_defect WHERE defect_id = #{defectId}
+    </delete>
+
+    <select id="sumReportedPieces" resultType="int">
+        SELECT COALESCE(SUM(finish_qty), 0)
+        FROM prod_wo_process
+        WHERE wo_id = #{woId} AND process_id = #{processId}
+    </select>
+</mapper>

@@ -150,4 +150,17 @@ public final class Constants {
     public static final int REPORT_SOURCE_MANUAL = 1;
     public static final int REPORT_SOURCE_COLLECT = 2;
     public static final int REPORT_SOURCE_BACKFILL = 3;
+
+    /* ---------------- 质量管理（qms_defect / qms_violation / qms_abnormal_process） ---------------- */
+    /** 残次品处理状态：0 待处理 / 1 已处理 / 2 已报废 */
+    public static final int DEFECT_STATUS_PENDING = 0;
+    public static final int DEFECT_STATUS_HANDLED = 1;
+    public static final int DEFECT_STATUS_SCRAPPED = 2;
+    /** 违规记录状态：0 待处理 / 1 已处理 */
+    public static final int VIOLATION_STATUS_PENDING = 0;
+    public static final int VIOLATION_STATUS_HANDLED = 1;
+    /** 异常工序处理状态：0 待处理 / 1 处理中 / 2 已关闭 */
+    public static final int ABNORMAL_STATUS_PENDING = 0;
+    public static final int ABNORMAL_STATUS_HANDLING = 1;
+    public static final int ABNORMAL_STATUS_CLOSED = 2;
 }

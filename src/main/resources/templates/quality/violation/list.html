@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('违规记录')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-person-x me-1 text-primary"></i>违规记录</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-violation" th:if="${loginUser.hasPerm('qms:violation:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>违规登记
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-woNo">工单号</label>
+                            <input type="text" class="form-control form-control-sm" id="q-woNo" placeholder="工单号关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-stationName">工站名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-stationName" placeholder="工站名称">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-empName">员工姓名</label>
+                            <input type="text" class="form-control form-control-sm" id="q-empName" placeholder="员工姓名">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-violationType">违规类型</label>
+                            <input type="text" class="form-control form-control-sm" id="q-violationType" placeholder="如 未戴发网">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">状态</label>
+                            <select class="form-select form-select-sm" id="q-status"><option value="">全部</option></select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-startDate">违规开始日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-startDate">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-endDate">违规结束日期</label>
+                            <input type="date" class="form-control form-control-sm" id="q-endDate">
+                        </div>
+                        <div class="col-12 col-lg-10 d-flex gap-2 justify-content-lg-end align-self-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>工单号</th>
+                            <th>产品</th>
+                            <th>工站</th>
+                            <th>员工</th>
+                            <th>违规类型</th>
+                            <th>违规说明</th>
+                            <th>违规时间</th>
+                            <th>记录人</th>
+                            <th>处理结果</th>
+                            <th>状态</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="violation-tbody">
+                        <tr><td colspan="11" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="violation-total"></div>
+                    <nav id="violation-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- 违规登记弹窗 -->
+<div class="modal fade aq-modal" id="violation-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">违规登记</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="violation-form" onsubmit="return false;">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="violation-woId">工单</label>
+                            <select class="form-select" id="violation-woId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="violation-stationId">工站</label>
+                            <select class="form-select" id="violation-stationId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="violation-empId">违规员工</label>
+                            <select class="form-select" id="violation-empId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="violation-violationType">违规类型</label>
+                            <input type="text" class="form-control" id="violation-violationType" list="violation-type-list" maxlength="50" placeholder="可选择或输入">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="violation-recorderId">记录人</label>
+                            <select class="form-select" id="violation-recorderId"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label" for="violation-violationTime">违规时间</label>
+                            <input type="datetime-local" class="form-control" id="violation-violationTime">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="violation-violationDesc">违规说明</label>
+                            <textarea class="form-control" id="violation-violationDesc" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>工单须为已发布、生产中或已完工；工站须为启用状态的工站（非工位）。违规时间留空时取当前时间。</div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-violation"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 违规处理弹窗 -->
+<div class="modal fade aq-modal" id="violation-handle-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">违规处理</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="violation-handle-form" onsubmit="return false;">
+                    <input type="hidden" id="violation-handle-id">
+                    <div class="alert alert-light border small mb-3" id="violation-handle-info"></div>
+                    <div class="mb-0">
+                        <label class="form-label aq-form-label aq-required" for="violation-handle-result">处理结果</label>
+                        <textarea class="form-control" id="violation-handle-result" rows="3" maxlength="200" placeholder="如 现场纠正并口头警告"></textarea>
+                        <div class="form-text">提交后违规记录置为已处理，不可重复处理或删除。</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-violation-handle"><i class="bi bi-check-lg me-1"></i>提交处理</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<datalist id="violation-type-list">
+    <option value="未戴发网"></option>
+    <option value="串岗"></option>
+    <option value="未按 SOP 操作"></option>
+    <option value="擅自离岗"></option>
+    <option value="违规操作设备"></option>
+</datalist>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('qms:violation:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('qms:violation:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('qms:violation:delete')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/quality/violation.js}"></script>
+</body>
+</html>

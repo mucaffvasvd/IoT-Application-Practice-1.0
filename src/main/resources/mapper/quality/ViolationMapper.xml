@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.quality.mapper.ViolationMapper">
+
+    <sql id="violationVoColumns">
+        v.violation_id, v.wo_id, v.station_id, v.emp_id, v.violation_type, v.violation_desc,
+        v.violation_time, v.recorder_id, v.handle_result, v.status,
+        v.create_by, v.create_time, v.update_by, v.update_time,
+        w.wo_no, m.material_name AS product_name,
+        o.org_code AS station_code, o.org_name AS station_name,
+        e.emp_no, e.emp_name,
+        r.emp_name AS recorder_name
+    </sql>
+
+    <sql id="violationVoJoins">
+        FROM qms_violation v
+        LEFT JOIN prod_work_order w ON w.wo_id = v.wo_id
+        LEFT JOIN bas_material m ON m.material_id = w.product_id
+        LEFT JOIN bas_organization o ON o.org_id = v.station_id
+        LEFT JOIN bas_employee e ON e.emp_id = v.emp_id
+        LEFT JOIN bas_employee r ON r.emp_id = v.recorder_id
+    </sql>
+
+    <select id="selectViolationList" parameterType="com.aquames.module.quality.dto.ViolationQueryDTO"
+            resultType="com.aquames.module.quality.vo.ViolationVO">
+        SELECT <include refid="violationVoColumns"/>
+        <include refid="violationVoJoins"/>
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND w.wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="stationName != null and stationName != ''">
+                AND o.org_name LIKE CONCAT('%', #{stationName}, '%')
+            </if>
+            <if test="empName != null and empName != ''">
+                AND e.emp_name LIKE CONCAT('%', #{empName}, '%')
+            </if>
+            <if test="violationType != null and violationType != ''">
+                AND v.violation_type LIKE CONCAT('%', #{violationType}, '%')
+            </if>
+            <if test="status != null">
+                AND v.status = #{status}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND v.violation_time &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND v.violation_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY v.violation_time DESC, v.violation_id DESC
+    </select>
+
+    <select id="selectViolationVoById" resultType="com.aquames.module.quality.vo.ViolationVO">
+        SELECT <include refid="violationVoColumns"/>
+        <include refid="violationVoJoins"/>
+        WHERE v.violation_id = #{violationId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.quality.entity.ViolationRecord">
+        SELECT violation_id, wo_id, station_id, emp_id, violation_type, violation_desc,
+               violation_time, recorder_id, handle_result, status,
+               create_by, create_time, update_by, update_time
+        FROM qms_violation
+        WHERE violation_id = #{violationId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.quality.entity.ViolationRecord">
+        SELECT violation_id, wo_id, station_id, emp_id, violation_type, violation_desc,
+               violation_time, recorder_id, handle_result, status,
+               create_by, create_time, update_by, update_time
+        FROM qms_violation
+        WHERE violation_id = #{violationId}
+        FOR UPDATE
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.quality.entity.ViolationRecord"
+            useGeneratedKeys="true" keyProperty="violationId">
+        INSERT INTO qms_violation
+        (wo_id, station_id, emp_id, violation_type, violation_desc, violation_time,
+         recorder_id, handle_result, status,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{woId}, #{stationId}, #{empId}, #{violationType}, #{violationDesc}, #{violationTime},
+         #{recorderId}, #{handleResult,jdbcType=VARCHAR}, #{status},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateHandle">
+        UPDATE qms_violation
+        SET handle_result = #{handleResult},
+            status = 1,
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE violation_id = #{violationId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM qms_violation WHERE violation_id = #{violationId}
+    </delete>
+</mapper>

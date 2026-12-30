@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.quality.mapper.AbnormalMapper">
+
+    <sql id="abnormalVoColumns">
+        a.abnormal_id, a.wo_id, a.process_id, a.abnormal_type, a.abnormal_desc,
+        a.find_time, a.finder_id, a.handler_id, a.handle_status, a.handle_result, a.close_time,
+        a.create_by, a.create_time, a.update_by, a.update_time,
+        w.wo_no, m.material_name AS product_name,
+        p.process_code, p.process_name,
+        f.emp_name AS finder_name,
+        h.emp_name AS handler_name
+    </sql>
+
+    <sql id="abnormalVoJoins">
+        FROM qms_abnormal_process a
+        LEFT JOIN prod_work_order w ON w.wo_id = a.wo_id
+        LEFT JOIN bas_material m ON m.material_id = w.product_id
+        LEFT JOIN prc_process p ON p.process_id = a.process_id
+        LEFT JOIN bas_employee f ON f.emp_id = a.finder_id
+        LEFT JOIN bas_employee h ON h.emp_id = a.handler_id
+    </sql>
+
+    <select id="selectAbnormalList" parameterType="com.aquames.module.quality.dto.AbnormalQueryDTO"
+            resultType="com.aquames.module.quality.vo.AbnormalVO">
+        SELECT <include refid="abnormalVoColumns"/>
+        <include refid="abnormalVoJoins"/>
+        <where>
+            <if test="woNo != null and woNo != ''">
+                AND w.wo_no LIKE CONCAT('%', #{woNo}, '%')
+            </if>
+            <if test="processName != null and processName != ''">
+                AND p.process_name LIKE CONCAT('%', #{processName}, '%')
+            </if>
+            <if test="abnormalType != null and abnormalType != ''">
+                AND a.abnormal_type LIKE CONCAT('%', #{abnormalType}, '%')
+            </if>
+            <if test="handleStatus != null">
+                AND a.handle_status = #{handleStatus}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND a.find_time &gt;= #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND a.find_time &lt; DATE_ADD(#{endDate}, INTERVAL 1 DAY)
+            </if>
+        </where>
+        ORDER BY a.find_time DESC, a.abnormal_id DESC
+    </select>
+
+    <select id="selectAbnormalVoById" resultType="com.aquames.module.quality.vo.AbnormalVO">
+        SELECT <include refid="abnormalVoColumns"/>
+        <include refid="abnormalVoJoins"/>
+        WHERE a.abnormal_id = #{abnormalId}
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.quality.entity.AbnormalProcess">
+        SELECT abnormal_id, wo_id, process_id, abnormal_type, abnormal_desc,
+               find_time, finder_id, handler_id, handle_status, handle_result, close_time,
+               create_by, create_time, update_by, update_time
+        FROM qms_abnormal_process
+        WHERE abnormal_id = #{abnormalId}
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.aquames.module.quality.entity.AbnormalProcess">
+        SELECT abnormal_id, wo_id, process_id, abnormal_type, abnormal_desc,
+               find_time, finder_id, handler_id, handle_status, handle_result, close_time,
+               create_by, create_time, update_by, update_time
+        FROM qms_abnormal_process
+        WHERE abnormal_id = #{abnormalId}
+        FOR UPDATE
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.quality.entity.AbnormalProcess"
+            useGeneratedKeys="true" keyProperty="abnormalId">
+        INSERT INTO qms_abnormal_process
+        (wo_id, process_id, abnormal_type, abnormal_desc, find_time, finder_id,
+         handler_id, handle_status, handle_result, close_time,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{woId}, #{processId}, #{abnormalType}, #{abnormalDesc}, #{findTime}, #{finderId},
+         #{handlerId,jdbcType=BIGINT}, #{handleStatus}, #{handleResult,jdbcType=VARCHAR}, #{closeTime,jdbcType=TIMESTAMP},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="updateHandle" parameterType="com.aquames.module.quality.entity.AbnormalProcess">
+        UPDATE qms_abnormal_process
+        SET handler_id = #{handlerId,jdbcType=BIGINT},
+            handle_status = #{handleStatus},
+            handle_result = #{handleResult,jdbcType=VARCHAR},
+            close_time = #{closeTime,jdbcType=TIMESTAMP},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE abnormal_id = #{abnormalId}
+    </update>
+</mapper>
