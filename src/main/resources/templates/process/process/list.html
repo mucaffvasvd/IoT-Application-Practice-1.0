@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('工序管理')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-arrow-repeat me-1 text-primary"></i>工序管理</h2>
+                <button class="btn btn-primary btn-sm" id="btn-add-process" th:if="${loginUser.hasPerm('prc:process:add')}">
+                    <i class="bi bi-plus-lg me-1"></i>新增工序
+                </button>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body aq-search">
+                    <form id="search-form" class="row g-2 align-items-end" onsubmit="return false;">
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-processCode">工序编码</label>
+                            <input type="text" class="form-control form-control-sm" id="q-processCode" placeholder="编码关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-3">
+                            <label class="form-label" for="q-processName">工序名称</label>
+                            <input type="text" class="form-control form-control-sm" id="q-processName" placeholder="名称关键字">
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-isQc">是否必检</label>
+                            <select class="form-select form-select-sm" id="q-isQc">
+                                <option value="">全部</option>
+                                <option value="1">是</option>
+                                <option value="0">否</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <label class="form-label" for="q-status">状态</label>
+                            <select class="form-select form-select-sm" id="q-status">
+                                <option value="">全部</option>
+                                <option value="1">启用</option>
+                                <option value="0">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-3 d-flex gap-2 justify-content-lg-end">
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-search"><i class="bi bi-search me-1"></i>查询</button>
+                            <button type="button" class="btn btn-light border btn-sm" id="btn-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>重置</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="aq-card">
+                <div class="table-responsive">
+                    <table class="table table-hover aq-table">
+                        <thead>
+                        <tr>
+                            <th>工序编码</th>
+                            <th>工序名称</th>
+                            <th>标准工时(h)</th>
+                            <th>是否必检</th>
+                            <th>显示顺序</th>
+                            <th>状态</th>
+                            <th>备注</th>
+                            <th>更新时间</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="proc-tbody">
+                        <tr><td colspan="9" class="aq-empty">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="aq-pager-bar">
+                    <div class="small text-muted" id="proc-total"></div>
+                    <nav id="proc-pager"></nav>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div class="modal fade aq-modal" id="proc-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="proc-modal-title">新增工序</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <form id="proc-form" onsubmit="return false;">
+                    <input type="hidden" id="proc-processId">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="proc-processCode">工序编码</label>
+                            <input type="text" class="form-control" id="proc-processCode" maxlength="20" placeholder="如 CH / CS / Bake">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label aq-form-label aq-required" for="proc-processName">工序名称</label>
+                            <input type="text" class="form-control" id="proc-processName" maxlength="50" placeholder="如 去头 / 开片 / 烘烤">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label aq-required" for="proc-stdHours">标准工时(h)</label>
+                            <input type="number" class="form-control" id="proc-stdHours" min="0" step="0.01" value="0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="proc-isQc">是否必检</label>
+                            <select class="form-select" id="proc-isQc">
+                                <option value="0">否</option>
+                                <option value="1">是</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="proc-sortNo">显示顺序</label>
+                            <input type="number" class="form-control" id="proc-sortNo" min="0" step="1" value="0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label aq-form-label" for="proc-status">状态</label>
+                            <select class="form-select" id="proc-status">
+                                <option value="1">启用</option>
+                                <option value="0">停用</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label aq-form-label" for="proc-remark">备注</label>
+                            <textarea class="form-control" id="proc-remark" rows="2" maxlength="500" placeholder="选填"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-save-process"><i class="bi bi-check-lg me-1"></i>保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        add: /*[[${loginUser.hasPerm('prc:process:add')}]]*/ false,
+        edit: /*[[${loginUser.hasPerm('prc:process:edit')}]]*/ false,
+        del: /*[[${loginUser.hasPerm('prc:process:delete')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/process/process.js}"></script>
+</body>
+</html>

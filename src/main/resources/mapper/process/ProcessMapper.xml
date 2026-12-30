@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.process.mapper.ProcessMapper">
+
+    <sql id="processColumns">
+        process_id, process_code, process_name, std_hours, is_qc, sort_no, status, remark,
+        create_by, create_time, update_by, update_time
+    </sql>
+
+    <select id="selectProcessList" parameterType="com.aquames.module.process.dto.ProcessQueryDTO"
+            resultType="com.aquames.module.process.entity.PrcProcess">
+        SELECT <include refid="processColumns"/>
+        FROM prc_process
+        <where>
+            <if test="processCode != null and processCode != ''">
+                AND process_code LIKE CONCAT('%', #{processCode}, '%')
+            </if>
+            <if test="processName != null and processName != ''">
+                AND process_name LIKE CONCAT('%', #{processName}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="isQc != null">
+                AND is_qc = #{isQc}
+            </if>
+        </where>
+        ORDER BY sort_no ASC, process_id ASC
+    </select>
+
+    <select id="selectOptions" resultType="com.aquames.module.process.entity.PrcProcess">
+        SELECT <include refid="processColumns"/>
+        FROM prc_process
+        <where>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY sort_no ASC, process_id ASC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.process.entity.PrcProcess">
+        SELECT <include refid="processColumns"/>
+        FROM prc_process WHERE process_id = #{processId}
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM prc_process
+        WHERE process_code = #{processCode}
+        <if test="excludeId != null">
+            AND process_id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.process.entity.PrcProcess"
+            useGeneratedKeys="true" keyProperty="processId">
+        INSERT INTO prc_process
+        (process_code, process_name, std_hours, is_qc, sort_no, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{processCode}, #{processName}, #{stdHours}, #{isQc}, #{sortNo}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.process.entity.PrcProcess">
+        UPDATE prc_process
+        SET process_code = #{processCode},
+            process_name = #{processName},
+            std_hours = #{stdHours},
+            is_qc = #{isQc},
+            sort_no = #{sortNo},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE process_id = #{processId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM prc_process WHERE process_id = #{processId}
+    </delete>
+
+    <select id="countRouteProcessRef" resultType="int">
+        SELECT COUNT(*) FROM prc_route_process WHERE process_id = #{processId}
+    </select>
+
+    <select id="countProcessStationRef" resultType="int">
+        SELECT COUNT(*) FROM prc_process_station WHERE process_id = #{processId}
+    </select>
+
+    <select id="countProdRef" resultType="int">
+        SELECT (SELECT COUNT(*) FROM prod_wo_process WHERE process_id = #{processId})
+             + (SELECT COUNT(*) FROM prod_report WHERE process_id = #{processId})
+    </select>
+
+    <select id="countQmsRef" resultType="int">
+        SELECT (SELECT COUNT(*) FROM qms_defect WHERE process_id = #{processId})
+             + (SELECT COUNT(*) FROM qms_abnormal_process WHERE process_id = #{processId})
+    </select>
+</mapper>

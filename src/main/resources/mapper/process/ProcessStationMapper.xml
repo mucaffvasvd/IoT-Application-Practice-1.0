@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.process.mapper.ProcessStationMapper">
+
+    <sql id="processStationVoColumns">
+        ps.process_id, ps.station_id, ps.equipment_id, ps.collect_mode, ps.status,
+        p.process_code, p.process_name,
+        o.org_code AS station_code, o.org_name AS station_name, o.org_type AS station_type,
+        e.equipment_code, e.equipment_name, e.equipment_type, e.status AS equipment_status
+    </sql>
+
+    <select id="selectProcessStationList" parameterType="com.aquames.module.process.dto.ProcessStationQueryDTO"
+            resultType="com.aquames.module.process.vo.ProcessStationVO">
+        SELECT <include refid="processStationVoColumns"/>
+        FROM prc_process_station ps
+        JOIN prc_process p ON p.process_id = ps.process_id
+        JOIN bas_organization o ON o.org_id = ps.station_id
+        LEFT JOIN eqm_equipment e ON e.equipment_id = ps.equipment_id
+        <where>
+            <if test="processId != null">
+                AND ps.process_id = #{processId}
+            </if>
+            <if test="stationId != null">
+                AND ps.station_id = #{stationId}
+            </if>
+            <if test="collectMode != null">
+                AND ps.collect_mode = #{collectMode}
+            </if>
+            <if test="status != null">
+                AND ps.status = #{status}
+            </if>
+        </where>
+        ORDER BY p.sort_no ASC, p.process_id ASC, o.order_num ASC, o.org_id ASC
+    </select>
+
+    <select id="selectByKey" resultType="com.aquames.module.process.entity.PrcProcessStation">
+        SELECT process_id, station_id, equipment_id, collect_mode, status
+        FROM prc_process_station
+        WHERE process_id = #{processId} AND station_id = #{stationId}
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.process.entity.PrcProcessStation">
+        INSERT INTO prc_process_station
+        (process_id, station_id, equipment_id, collect_mode, status)
+        VALUES
+        (#{processId}, #{stationId}, #{equipmentId,jdbcType=BIGINT}, #{collectMode}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.process.entity.PrcProcessStation">
+        UPDATE prc_process_station
+        SET equipment_id = #{equipmentId,jdbcType=BIGINT},
+            collect_mode = #{collectMode},
+            status = #{status}
+        WHERE process_id = #{processId} AND station_id = #{stationId}
+    </update>
+
+    <delete id="deleteByKey">
+        DELETE FROM prc_process_station
+        WHERE process_id = #{processId} AND station_id = #{stationId}
+    </delete>
+</mapper>

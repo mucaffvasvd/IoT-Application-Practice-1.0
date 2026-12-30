@@ -33,6 +33,18 @@
         ORDER BY e.equipment_code ASC
     </select>
 
+    <select id="selectOptions" resultType="com.aquames.module.equipment.entity.EqmEquipment">
+        SELECT equipment_id, equipment_code, equipment_name, equipment_type, spec, org_id,
+               purchase_date, status, remark, create_by, create_time, update_by, update_time
+        FROM eqm_equipment
+        <where>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY equipment_code ASC
+    </select>
+
     <select id="selectEquipmentVoById" resultType="com.aquames.module.equipment.vo.EquipmentVO">
         SELECT <include refid="equipmentVoColumns"/>
         FROM eqm_equipment e

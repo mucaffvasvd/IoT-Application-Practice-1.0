@@ -105,5 +105,20 @@ public final class Constants {
     public static final int EMP_LEFT = 1;
     /** 组织类型：1 企业 / 2 工厂 / 3 车间 / 4 产线 / 5 工站 / 6 工位 */
     public static final int ORG_TYPE_ENTERPRISE = 1;
+    public static final int ORG_TYPE_STATION = 5;
     public static final int ORG_TYPE_WORKSTATION = 6;
+
+    /* ---------------- 工艺管理（prc_process / prc_route / prc_process_station） ---------------- */
+    /** 工序状态：0 停用 / 1 启用 */
+    public static final int PROCESS_DISABLED = 0;
+    public static final int PROCESS_ENABLED = 1;
+    /** 工艺路线状态：0 草稿 / 1 启用 / 2 停用 */
+    public static final int ROUTE_DRAFT = 0;
+    public static final int ROUTE_ENABLED = 1;
+    public static final int ROUTE_DISABLED = 2;
+    /** 工序工站采集方式：0 人工录入 / 1 刷卡 / 2 称重 / 3 计数 */
+    public static final int COLLECT_MODE_MANUAL = 0;
+    public static final int COLLECT_MODE_CARD = 1;
+    public static final int COLLECT_MODE_WEIGHT = 2;
+    public static final int COLLECT_MODE_COUNT = 3;
 }

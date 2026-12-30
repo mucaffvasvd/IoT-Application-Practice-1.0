@@ -7,6 +7,7 @@ import com.aquames.framework.annotation.OperLog;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.equipment.dto.EquipmentQueryDTO;
 import com.aquames.module.equipment.dto.EquipmentSaveDTO;
+import com.aquames.module.equipment.entity.EqmEquipment;
 import com.aquames.module.equipment.service.EquipmentService;
 import com.aquames.module.equipment.vo.EquipmentVO;
 import org.springframework.stereotype.Controller;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import javax.validation.Valid;
+import java.util.List;
 
 /**
  * 设备台账控制器：页面 /equipment/equipment，接口 /api/equipment/equipment/*。
@@ -44,6 +46,12 @@ public class EquipmentController {
     @ResponseBody
     public Result<PageResult<EquipmentVO>> pageData(EquipmentQueryDTO query) {
         return Result.success(equipmentService.page(query));
+    }
+
+    @GetMapping("/api/equipment/equipment/options")
+    @ResponseBody
+    public Result<List<EqmEquipment>> options(@RequestParam(value = "status", required = false) Integer status) {
+        return Result.success(equipmentService.options(status));
     }
 
     @GetMapping("/api/equipment/equipment/{equipmentId}")

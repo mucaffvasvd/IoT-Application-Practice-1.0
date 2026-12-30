@@ -8,7 +8,7 @@
 - [x] 01～08 数据库脚本（36 表 / 5 视图 / 2 触发器 / 初始化数据），位于 `db/`，已在本机 MySQL 执行验证（2026-12-30）
 - [x] W07 公共平台（RBAC、登录、菜单权限、数据字典、操作日志）—— 已完成并通过接口/页面/权限实测（2026-12-30）
 - [x] W08 基础资料 / BOM（组织资源、员工档案、员工工位、物料产品、BOM 管理、库存批次/流水查询与导出、设备台账）—— 已完成并通过接口/页面/权限实测（2026-12-30）
-- [ ] W09 工艺管理
+- [x] W09 工艺管理（工序字典、工艺路线、路线工序配置、工序工站配置）—— 已完成并通过接口/页面/权限实测（2026-12-30）
 - [ ] W10 生产管理（订单 → 工单 → 派工/上岗/报工）
 - [ ] W11 质量管理
 - [ ] W12 设备管理
@@ -47,7 +47,8 @@ mvn spring-boot:run
 
 > W07 已验证内容：BCrypt 登录与停用校验、RBAC 用户/角色/菜单（含授权树自动补全祖先、admin 保护）、数据字典（类型/数据、样式类名、启停用过滤）、操作日志（`@OperLog` 自动记录、密码脱敏、失败留痕、CSV 导出带 UTF-8 BOM）；页面与接口均按权限标识拦截（页面 403 提示页、接口 `Result(403)`）。
 > W08 已验证内容：组织六级树（根唯一、父子类型校验、ancestors 子树维护、删除引用检查）、员工档案（工号/卡号唯一、默认工位同步主岗绑定、删除清理）、员工工位绑定（主岗唯一且与员工默认工位双向同步）、物料产品、BOM（草稿/启用/停用，整体保存明细，启用自动停用同产品旧版，启用禁改删）、库存批次（入库自动批次号 `B<日期>-NNN` 与采购入库流水 `IN-`、库存调整写调整流水 `ADJ-`）、库存流水查询与 CSV 导出（UTF-8 BOM）、设备台账（安装位置限工位）；8 个业务页面对应角色权限实测通过。
-> 业务菜单将在 W09～W14 迭代开放；普通角色点击尚未实现的业务菜单会进入"模块尚未开放"提示页。
+> W09 已验证内容：工序管理（编码唯一、标准工时/必检/排序、被路线/工站/生产/质量引用时禁删）、工艺路线（产品须为成品、产品+版本唯一、草稿/启用/停用，启用需至少一道工序且工序均启用，启用自动停用同产品旧版、启用状态禁改删及禁调明细）、路线工序（顺序号路线内唯一、工序不可重复、工时/必检缺省继承工序、修改不可更换所属路线或工序）、工序工站（工站须为组织第 5 级工站、联合主键防重复、采集设备可空、采集方式 0~3）；4 个页面及对应角色权限实测通过。
+> 业务菜单将在 W10～W14 迭代开放；普通角色点击尚未实现的业务菜单会进入"模块尚未开放"提示页。
 > 重置演示库可执行 `db\run_all.bat`（会重建全部表/视图/触发器并恢复初始化数据）。
 
 ### 建库 SQL（已执行）
@@ -79,14 +80,18 @@ AquaMES
 │   │   ├── interceptor/          LoginInterceptor、PermissionInterceptor
 │   │   └── security/             LoginUser、SecurityUtils
 │   └── module/
-│       └── system/               W07 公共平台（后续 base / inventory / process / production / quality / equipment / collection / statistics）
-│           ├── aspect/           LogAspect（@OperLog 切面：参数脱敏、耗时、成功/失败留痕）
-│           ├── controller/       AuthController、UserController、RoleController、MenuController、DictController、LogController
-│           ├── service/          AuthService、UserService、RoleService、MenuService、DictService、OperLogService 及 impl
-│           ├── mapper/           8 个 Mapper 接口（加 @Mapper，XML 放 resources/mapper/system/）
-│           ├── entity/           SysUser、SysRole、SysMenu、SysUserRole、SysRoleMenu、SysDictType、SysDictData、SysOperLog
-│           ├── dto/              Query/Save DTO、RoleAuthDTO、LogQueryDTO 等
-│           └── vo/               UserVO、OrgOptionVO、MenuTreeVO、RoleAuthVO
+│       ├── system/               W07 公共平台
+│       │   ├── aspect/           LogAspect（@OperLog 切面：参数脱敏、耗时、成功/失败留痕）
+│       │   ├── controller/       AuthController、UserController、RoleController、MenuController、DictController、LogController
+│       │   ├── service/          AuthService、UserService、RoleService、MenuService、DictService、OperLogService 及 impl
+│       │   ├── mapper/           8 个 Mapper 接口（加 @Mapper，XML 放 resources/mapper/system/）
+│       │   ├── entity/           SysUser、SysRole、SysMenu、SysUserRole、SysRoleMenu、SysDictType、SysDictData、SysOperLog
+│       │   ├── dto/              Query/Save DTO、RoleAuthDTO、LogQueryDTO 等
+│       │   └── vo/               UserVO、OrgOptionVO、MenuTreeVO、RoleAuthVO
+│       ├── base/                 W08 基础资料与 BOM（组织/员工/工位/物料/BOM）
+│       ├── inventory/            W08 库存查询（批次/流水）
+│       ├── equipment/            W08 设备台账
+│       └── process/              W09 工艺管理（工序/路线/路线工序/工序工站）
 ├── src/main/resources
 │   ├── application.yml           数据源、MyBatis、PageHelper、Thymeleaf、日志
 │   ├── application-collect.yml   数据采集配置（--spring.profiles.active=collect 加载）

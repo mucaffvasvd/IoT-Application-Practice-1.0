@@ -55,6 +55,11 @@ public class EquipmentServiceImpl implements EquipmentService {
     }
 
     @Override
+    public List<EqmEquipment> options(Integer status) {
+        return equipmentMapper.selectOptions(status);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void add(EquipmentSaveDTO dto) {
         String code = dto.getEquipmentCode().trim();

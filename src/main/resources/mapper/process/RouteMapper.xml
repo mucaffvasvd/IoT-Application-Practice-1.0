@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.process.mapper.RouteMapper">
+
+    <sql id="routeVoColumns">
+        r.route_id, r.route_code, r.route_name, r.product_id, r.version, r.status, r.remark,
+        r.create_by, r.create_time, r.update_by, r.update_time,
+        m.material_code AS product_code, m.material_name AS product_name,
+        m.spec AS product_spec, m.unit AS product_unit,
+        (SELECT COUNT(*) FROM prc_route_process rp WHERE rp.route_id = r.route_id) AS process_count,
+        (SELECT COALESCE(SUM(rp.std_hours), 0) FROM prc_route_process rp WHERE rp.route_id = r.route_id) AS total_hours
+    </sql>
+
+    <select id="selectRouteList" parameterType="com.aquames.module.process.dto.RouteQueryDTO"
+            resultType="com.aquames.module.process.vo.RouteVO">
+        SELECT <include refid="routeVoColumns"/>
+        FROM prc_route r
+        LEFT JOIN bas_material m ON m.material_id = r.product_id
+        <where>
+            <if test="routeCode != null and routeCode != ''">
+                AND r.route_code LIKE CONCAT('%', #{routeCode}, '%')
+            </if>
+            <if test="routeName != null and routeName != ''">
+                AND r.route_name LIKE CONCAT('%', #{routeName}, '%')
+            </if>
+            <if test="productName != null and productName != ''">
+                AND m.material_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="productId != null">
+                AND r.product_id = #{productId}
+            </if>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+        </where>
+        ORDER BY r.route_id DESC
+    </select>
+
+    <select id="selectRouteVoById" resultType="com.aquames.module.process.vo.RouteVO">
+        SELECT <include refid="routeVoColumns"/>
+        FROM prc_route r
+        LEFT JOIN bas_material m ON m.material_id = r.product_id
+        WHERE r.route_id = #{routeId}
+    </select>
+
+    <select id="selectOptions" resultType="com.aquames.module.process.vo.RouteVO">
+        SELECT <include refid="routeVoColumns"/>
+        FROM prc_route r
+        LEFT JOIN bas_material m ON m.material_id = r.product_id
+        <where>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+        </where>
+        ORDER BY r.route_code ASC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.process.entity.PrcRoute">
+        SELECT route_id, route_code, route_name, product_id, version, status, remark,
+               create_by, create_time, update_by, update_time
+        FROM prc_route WHERE route_id = #{routeId}
+    </select>
+
+    <select id="countByCode" resultType="int">
+        SELECT COUNT(*) FROM prc_route
+        WHERE route_code = #{routeCode}
+        <if test="excludeId != null">
+            AND route_id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countByProductVersion" resultType="int">
+        SELECT COUNT(*) FROM prc_route
+        WHERE product_id = #{productId} AND version = #{version}
+        <if test="excludeId != null">
+            AND route_id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.process.entity.PrcRoute"
+            useGeneratedKeys="true" keyProperty="routeId">
+        INSERT INTO prc_route
+        (route_code, route_name, product_id, version, status, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{routeCode}, #{routeName}, #{productId}, #{version}, #{status}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.process.entity.PrcRoute">
+        UPDATE prc_route
+        SET route_code = #{routeCode},
+            route_name = #{routeName},
+            product_id = #{productId},
+            version = #{version},
+            status = #{status},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE route_id = #{routeId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE prc_route
+        SET status = #{status}, update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE route_id = #{routeId}
+    </update>
+
+    <update id="disableOthers">
+        UPDATE prc_route
+        SET status = 2, update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE product_id = #{productId}
+          AND route_id != #{excludeRouteId}
+          AND status = 1
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM prc_route WHERE route_id = #{routeId}
+    </delete>
+
+    <select id="countWorkOrderRef" resultType="int">
+        SELECT COUNT(*) FROM prod_work_order WHERE route_id = #{routeId}
+    </select>
+</mapper>

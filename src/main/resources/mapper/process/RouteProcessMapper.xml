@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.process.mapper.RouteProcessMapper">
+
+    <sql id="routeProcessVoColumns">
+        rp.rp_id, rp.route_id, rp.process_id, rp.seq_no, rp.std_hours, rp.must_qc, rp.remark,
+        rp.create_by, rp.create_time, rp.update_by, rp.update_time,
+        r.route_code, r.route_name, r.status AS route_status, r.product_id,
+        m.material_code AS product_code, m.material_name AS product_name,
+        p.process_code, p.process_name,
+        p.std_hours AS process_std_hours, p.is_qc AS process_is_qc
+    </sql>
+
+    <select id="selectRouteProcessList" parameterType="com.aquames.module.process.dto.RouteProcessQueryDTO"
+            resultType="com.aquames.module.process.vo.RouteProcessVO">
+        SELECT <include refid="routeProcessVoColumns"/>
+        FROM prc_route_process rp
+        JOIN prc_route r ON r.route_id = rp.route_id
+        JOIN prc_process p ON p.process_id = rp.process_id
+        LEFT JOIN bas_material m ON m.material_id = r.product_id
+        <where>
+            <if test="routeId != null">
+                AND rp.route_id = #{routeId}
+            </if>
+            <if test="processId != null">
+                AND rp.process_id = #{processId}
+            </if>
+            <if test="mustQc != null">
+                AND rp.must_qc = #{mustQc}
+            </if>
+        </where>
+        ORDER BY r.route_code ASC, rp.seq_no ASC, rp.rp_id ASC
+    </select>
+
+    <select id="selectById" resultType="com.aquames.module.process.entity.PrcRouteProcess">
+        SELECT rp_id, route_id, process_id, seq_no, std_hours, must_qc, remark,
+               create_by, create_time, update_by, update_time
+        FROM prc_route_process WHERE rp_id = #{rpId}
+    </select>
+
+    <select id="countByRouteAndProcess" resultType="int">
+        SELECT COUNT(*) FROM prc_route_process
+        WHERE route_id = #{routeId} AND process_id = #{processId}
+        <if test="excludeRpId != null">
+            AND rp_id != #{excludeRpId}
+        </if>
+    </select>
+
+    <select id="countByRouteAndSeq" resultType="int">
+        SELECT COUNT(*) FROM prc_route_process
+        WHERE route_id = #{routeId} AND seq_no = #{seqNo}
+        <if test="excludeRpId != null">
+            AND rp_id != #{excludeRpId}
+        </if>
+    </select>
+
+    <select id="countByRouteId" resultType="int">
+        SELECT COUNT(*) FROM prc_route_process WHERE route_id = #{routeId}
+    </select>
+
+    <select id="countDisabledProcessByRouteId" resultType="int">
+        SELECT COUNT(*)
+        FROM prc_route_process rp
+        JOIN prc_process p ON p.process_id = rp.process_id
+        WHERE rp.route_id = #{routeId} AND p.status != 1
+    </select>
+
+    <insert id="insert" parameterType="com.aquames.module.process.entity.PrcRouteProcess"
+            useGeneratedKeys="true" keyProperty="rpId">
+        INSERT INTO prc_route_process
+        (route_id, process_id, seq_no, std_hours, must_qc, remark,
+         create_by, create_time, update_by, update_time)
+        VALUES
+        (#{routeId}, #{processId}, #{seqNo}, #{stdHours}, #{mustQc}, #{remark},
+         #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.aquames.module.process.entity.PrcRouteProcess">
+        UPDATE prc_route_process
+        SET seq_no = #{seqNo},
+            std_hours = #{stdHours},
+            must_qc = #{mustQc},
+            remark = #{remark},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        WHERE rp_id = #{rpId}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM prc_route_process WHERE rp_id = #{rpId}
+    </delete>
+
+    <delete id="deleteByRouteId">
+        DELETE FROM prc_route_process WHERE route_id = #{routeId}
+    </delete>
+</mapper>

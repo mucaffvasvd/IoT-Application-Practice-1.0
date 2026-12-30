@@ -16,6 +16,8 @@ public interface EquipmentMapper {
 
     List<EquipmentVO> selectEquipmentList(EquipmentQueryDTO query);
 
+    List<EqmEquipment> selectOptions(@Param("status") Integer status);
+
     EquipmentVO selectEquipmentVoById(@Param("equipmentId") Long equipmentId);
 
     int countByCode(@Param("equipmentCode") String equipmentCode, @Param("excludeId") Long excludeId);
