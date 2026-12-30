@@ -109,8 +109,8 @@ AquaMES
 - 提交信息：`类型(模块): 简述 [W编号]`，如 `feat(production): 工单创建与库存 FIFO 扣减 [W10]`。类型：feat / fix / docs / style / refactor / test / chore。
 - 每次提交只做一件事；数据库脚本变更与对应代码同一次提交；不提交 `target/`、`.idea/`、本地密码。
 
-## 6. 已知待确认口径（开工前拍板）
+## 6. 已拍板口径（2026-12-30）
 
-1. 库存扣减时机：按设计 2.2.2 在建草稿工单时同一事务内 FIFO 扣减；发布时只再校验。`prod_order.order_status` 在创建草稿后置 1。
-2. `eqm_repair_order.fault_id` 不建唯一索引（允许改派后同故障单有多张维修单）。
-3. `bas_bom.product_id`、`bas_bom_item.bom_id`、`prc_route.product_id`、`prc_route_process.route_id`、`prod_wo_material.wo_id`、`prod_wo_process.wo_id` 的“唯一”均为**复合唯一**，以表后的索引清单为准。
+1. **库存扣减时机：发布时扣减。** 创建工单只校验并生成草稿（`wo_status=0`），不扣库存、订单保持 `0 待下工单`；`publish` 时在同一事务内：校验 BOM/路线启用 → 再校验库存（不足则拒绝并返回缺料清单）→ 按 `in_time, batch_id` 升序 FIFO 扣减并写 `inv_transaction(biz_type=2, qty_change<0)` → 回写 `prod_wo_material.allocated_qty/status=1` → 工单置 1、写 `publish_by/published_time` → 订单置 1。修改/删除草稿只重算或级联删除需求与工序明细，不动库存；删除草稿后按该订单是否仍有有效工单（1/2/3）回写订单状态，无则回 `0`。
+2. **设备改派：`eqm_repair_order.fault_id` 建普通索引 `idx_eqm_repair_fault`，去掉 UNIQUE。** 改派时原单置 `3 已关闭`（记录改派原因）再新建派工单；“同一故障单只允许一张未关闭维修单（status ∈ 0/1/2）”由 Service 层校验。
+3. **复合唯一以索引清单为准。** 字段行里下列“唯一索引”改为“—（见复合唯一索引）”，建表用复合唯一：`uk_bas_bom_prod_ver(product_id, version)`、`uk_bas_bom_item(bom_id, material_id)`、`uk_prc_route_prod_ver(product_id, version)`、`uk_prc_rp_seq(route_id, seq_no)`、`uk_prc_rp_proc(route_id, process_id)`、`uk_prod_wom(wo_id, material_id)`、`uk_prod_wop_seq(wo_id, seq_no)`。
