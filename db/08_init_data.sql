@@ -915,6 +915,24 @@ INSERT INTO `bas_material` (`material_id`, `material_code`, `material_name`, `ma
 (10, 'SP004', '电源适配器', 5, '12V/3A 原装规格', '个', NULL, '3.0000', 1, 'PAD/采集网关供电', 'init', '2027-01-02 08:00:00', NULL, NULL);
 
 -- ============================================================
+-- V4.0 特色功能：预警中心菜单与 7 角色只读入口授权
+-- 说明：首页生产指挥台沿用 /index（登录即可访问，数据按权限裁剪）；
+--       风险预警页 /alert 受 alert:list 保护，预警内容仍按各业务读权限过滤。
+-- ============================================================
+INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `perms`, `icon`, `visible`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+(500, '预警中心', 0, 0, '/alert-center', NULL, 'M', NULL, 'bi-bell', '0', '0', 'init', '2027-01-02 18:00:00', NULL, NULL),
+(510, '风险预警', 500, 1, '/alert', 'alert/list', 'C', 'alert:list', 'bi-exclamation-triangle', '0', '0', 'init', '2027-01-02 18:00:00', NULL, NULL);
+
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
+(1, 500), (1, 510),
+(2, 500), (2, 510),
+(3, 500), (3, 510),
+(4, 500), (4, 510),
+(5, 500), (5, 510),
+(6, 500), (6, 510),
+(7, 500), (7, 510);
+
+-- ============================================================
 -- 初始化完成。可用以下语句核对：
 --   SELECT COUNT(*) FROM sys_menu;  SELECT COUNT(*) FROM sys_role_menu;
 --   SELECT * FROM v_material_stock;  SELECT * FROM v_wo_progress;  SELECT * FROM v_emp_yield;

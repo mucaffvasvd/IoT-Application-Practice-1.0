@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|成品追溯报告 - ${trace.productName} - AquaMES|">成品追溯报告 - AquaMES</title>
+    <link rel="icon" th:href="@{/favicon.ico}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <style>
+        body.aq-trace-page {
+            background: #eef4fb;
+            color: #1f2937;
+            font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+        }
+        .aq-public-wrap { max-width: 980px; margin: 0 auto; padding: 22px 14px 40px; }
+        .aq-public-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            margin-bottom: 14px;
+        }
+        .aq-public-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0f172a; }
+        .aq-public-brand-icon {
+            width: 38px; height: 38px; border-radius: 11px; color: #fff; display: inline-flex;
+            align-items: center; justify-content: center; font-size: 19px;
+            background: linear-gradient(135deg, #0d6efd, #28a3c9);
+            box-shadow: 0 4px 12px rgba(13, 110, 253, .3);
+        }
+        .aq-public-hero {
+            border-radius: 1rem; padding: 24px 26px; color: #fff;
+            background: linear-gradient(120deg, #0b3d91 0%, #1677c9 55%, #28a3c9 100%);
+            box-shadow: 0 10px 26px rgba(13, 110, 253, .2);
+        }
+        .aq-public-hero .product { font-size: 24px; font-weight: 700; line-height: 1.3; }
+        .aq-public-hero .meta { font-size: 13px; opacity: .85; }
+        .aq-public-code {
+            font-family: Consolas, Menlo, "Courier New", monospace;
+            background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .25);
+            border-radius: 7px; padding: 2px 8px; font-size: 13px; letter-spacing: .3px;
+        }
+        .aq-public-stat {
+            background: #fff; border: 1px solid #e5e7eb; border-radius: .75rem;
+            padding: 14px 16px; height: 100%;
+        }
+        .aq-public-stat .label { font-size: 12.5px; color: #6b7280; }
+        .aq-public-stat .value { font-size: 24px; font-weight: 700; line-height: 1.25; margin-top: 2px; }
+        .aq-public-stat .sub { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+        .aq-public-section {
+            background: #fff; border: 1px solid #e5e7eb; border-radius: .85rem;
+            margin-top: 16px; overflow: hidden;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+        }
+        .aq-public-section-head {
+            padding: 13px 18px; border-bottom: 1px solid #f1f5f9;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .aq-public-section-title {
+            font-size: 15px; font-weight: 700; margin: 0; padding-left: 10px;
+            border-left: 3px solid #0d6efd;
+        }
+        .aq-public-section-body { padding: 14px 18px; }
+        .aq-public-section .table { margin-bottom: 0; }
+        .aq-public-section .table thead th {
+            background: #f8fafc; color: #64748b; font-size: 12.5px; font-weight: 600;
+            white-space: nowrap; border-bottom-color: #e5e7eb;
+        }
+        .aq-public-section .table tbody td { font-size: 13px; vertical-align: middle; }
+        .aq-public-info dt { font-size: 12px; color: #6b7280; font-weight: 400; margin-bottom: 2px; }
+        .aq-public-info dd { font-size: 13.5px; margin-bottom: 10px; font-weight: 500; }
+        .aq-public-mono {
+            font-family: Consolas, Menlo, "Courier New", monospace; font-size: 12.5px;
+            color: #0f766e; background: #f0fdfa; padding: 1px 6px; border-radius: 4px;
+            word-break: break-all;
+        }
+        .aq-public-footer {
+            text-align: center; color: #64748b; font-size: 12px; margin-top: 22px; line-height: 1.9;
+        }
+        .aq-timeline {
+            display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center;
+            padding: 10px 14px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: .65rem;
+            font-size: 13px;
+        }
+        .aq-timeline .dot { color: #0d6efd; }
+        @media (max-width: 576px) {
+            .aq-public-hero { padding: 20px 18px; }
+            .aq-public-hero .product { font-size: 20px; }
+            .aq-public-section-body { padding: 12px 14px; }
+        }
+        @media print {
+            @page { size: A4; margin: 12mm 10mm; }
+            body.aq-trace-page { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .aq-public-wrap { max-width: none; padding: 0; }
+            .no-print { display: none !important; }
+            .aq-public-hero { box-shadow: none; }
+            .aq-public-section, .aq-public-stat { box-shadow: none; break-inside: avoid; }
+            .aq-public-section { margin-top: 10px; }
+            .table-responsive { overflow: visible !important; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="aq-trace-page">
+<div class="aq-public-wrap">
+    <div class="aq-public-top">
+        <a class="aq-public-brand" href="#" onclick="return false;">
+            <span class="aq-public-brand-icon"><i class="bi bi-droplet-half"></i></span>
+            <span>
+                <span class="fw-bold d-block">AquaMES</span>
+                <span class="small text-muted">水产品加工 MES · 成品质量追溯</span>
+            </span>
+        </a>
+        <div class="d-flex gap-2 no-print">
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>打印追溯报告
+            </button>
+        </div>
+    </div>
+
+    <div class="aq-public-hero">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <div class="meta mb-1"><i class="bi bi-patch-check me-1"></i>成品质量追溯报告 · 一物一码</div>
+                <div class="product" th:text="${trace.productName}">烤鱼片</div>
+                <div class="meta mt-2">
+                    产品编码 <span th:text="${trace.productCode}">MP001</span>
+                    <span class="mx-2">|</span>生产批次 <span class="aq-public-code" th:text="${trace.batchNo}">WO20261220001</span>
+                </div>
+            </div>
+            <div class="text-md-end">
+                <span th:class="|badge rounded-pill text-bg-${trace.qualityStatusTone} fs-6|" th:text="${trace.qualityStatusText}">已完工</span>
+                <div class="meta mt-2">
+                    追溯码尾号 <span class="aq-public-code" th:text="${tokenTail}">token</span>
+                </div>
+                <div class="meta mt-1">生成时间 <span th:text="${trace.generatedText}">-</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-6 col-lg-3">
+            <div class="aq-public-stat">
+                <div class="label">计划数量</div>
+                <div class="value text-primary" th:text="${#numbers.formatDecimal(trace.planQty,1,2)}">60.00</div>
+                <div class="sub">工单计划产量</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="aq-public-stat">
+                <div class="label">完工数量</div>
+                <div class="value" th:text="${#numbers.formatDecimal(trace.finishedQty,1,2)}">60.00</div>
+                <div class="sub">末道工序完工数量</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="aq-public-stat">
+                <div class="label">报工总片数</div>
+                <div class="value" th:text="${trace.totalPieces}">0</div>
+                <div class="sub">成品 <span th:text="${trace.goodPieces}">0</span> · 残次 <span th:text="${trace.defectPieces}">0</span></div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="aq-public-stat">
+                <div class="label">综合成品率</div>
+                <div class="value text-success">
+                    <span th:if="${trace.yieldRate != null}" th:text="${#numbers.formatDecimal(trace.yieldRate,1,2)}">0.00</span>
+                    <span th:if="${trace.yieldRate == null}">--</span><span class="fs-6">%</span>
+                </div>
+                <div class="sub">成品片数 ÷ 报工总片数</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="aq-public-section">
+        <div class="aq-public-section-head">
+            <h3 class="aq-public-section-title"><i class="bi bi-info-circle me-1 text-primary"></i>批次基本信息</h3>
+            <span class="badge text-bg-light border" th:text="${trace.woStatusLabel}">已完工</span>
+        </div>
+        <div class="aq-public-section-body">
+            <dl class="row aq-public-info mb-0">
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>产品名称</dt>
+                    <dd th:text="${trace.productName}">-</dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>产品编码</dt>
+                    <dd><span class="aq-public-mono" th:text="${trace.productCode}">-</span></dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>生产批次号</dt>
+                    <dd><span class="aq-public-mono" th:text="${trace.batchNo}">-</span></dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>工艺路线</dt>
+                    <dd th:text="${trace.routeName}">-</dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>工单状态</dt>
+                    <dd th:text="${trace.woStatusLabel}">-</dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>质量状态</dt>
+                    <dd th:text="${trace.qualityStatusText}">-</dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>发布时间</dt>
+                    <dd th:text="${trace.publishedText}">-</dd>
+                </div>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <dt>合格数量</dt>
+                    <dd th:text="${#numbers.formatDecimal(trace.qualifiedQty,1,2)}">0.00</dd>
+                </div>
+            </dl>
+            <div class="aq-timeline mt-2">
+                <span><i class="bi bi-play-circle dot me-1"></i>首次开工：<strong th:text="${trace.firstStartText}">-</strong></span>
+                <span><i class="bi bi-flag dot me-1"></i>末次完工：<strong th:text="${trace.lastEndText}">-</strong></span>
+                <span><i class="bi bi-clock dot me-1"></i>报告生成：<strong th:text="${trace.generatedText}">-</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="aq-public-section">
+        <div class="aq-public-section-head">
+            <h3 class="aq-public-section-title"><i class="bi bi-gear me-1 text-primary"></i>工艺工序进度</h3>
+            <span class="small text-muted">共 <span th:text="${trace.processes.size()}">0</span> 道工序</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>序号</th>
+                    <th>工序名称</th>
+                    <th>状态</th>
+                    <th class="text-end">完工数量</th>
+                    <th class="text-end">合格数量</th>
+                    <th class="text-end">残次数量</th>
+                    <th>开始时间</th>
+                    <th>结束时间</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${trace.processes}">
+                    <td th:text="${p.seqNo}">1</td>
+                    <td class="fw-semibold" th:text="${p.processName}">开片</td>
+                    <td>
+                        <span class="badge rounded-pill"
+                              th:classappend="${p.statusLabel == '已完成' ? 'text-bg-success' : (p.statusLabel == '进行中' ? 'text-bg-primary' : 'text-bg-secondary')}"
+                              th:text="${p.statusLabel}">已完成</span>
+                    </td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(p.finishQty,1,2)}">0.00</td>
+                    <td class="text-end text-success" th:text="${#numbers.formatDecimal(p.goodQty,1,2)}">0.00</td>
+                    <td class="text-end text-danger" th:text="${#numbers.formatDecimal(p.defectQty,1,2)}">0.00</td>
+                    <td class="small" th:text="${p.startText}">-</td>
+                    <td class="small" th:text="${p.endText}">-</td>
+                </tr>
+                <tr th:if="${trace.processes.isEmpty()}">
+                    <td colspan="8" class="text-center text-muted py-4">暂无工序记录</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="aq-public-section">
+        <div class="aq-public-section-head">
+            <h3 class="aq-public-section-title"><i class="bi bi-box-seam me-1 text-primary"></i>原料与包材批次</h3>
+            <span class="small text-muted">来源批次可追溯</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>物料编码</th>
+                    <th>物料名称</th>
+                    <th>来源批次号</th>
+                    <th class="text-end">领用数量</th>
+                    <th>单位</th>
+                    <th>领用时间</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="m : ${trace.materials}">
+                    <td><span class="aq-public-mono" th:text="${m.materialCode}">RM001</span></td>
+                    <td th:text="${m.materialName}">冻原料鱼</td>
+                    <td><span class="aq-public-mono" th:text="${m.batchNo}">B20261210-001</span></td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(m.qtyUsed,1,2)}">0.00</td>
+                    <td th:text="${m.unit}">kg</td>
+                    <td class="small" th:text="${m.transText}">-</td>
+                </tr>
+                <tr th:if="${trace.materials.isEmpty()}">
+                    <td colspan="6" class="text-center text-muted py-4">暂无原料/包材批次记录</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="aq-public-section">
+        <div class="aq-public-section-head">
+            <h3 class="aq-public-section-title"><i class="bi bi-clipboard-check me-1 text-primary"></i>生产报工记录</h3>
+            <span class="small text-muted">共 <span th:text="${trace.reports.size()}">0</span> 条</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>工序</th>
+                    <th>工位</th>
+                    <th class="text-end">总片数</th>
+                    <th class="text-end">成品片数</th>
+                    <th class="text-end">残次片数</th>
+                    <th>报工时间</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${trace.reports}">
+                    <td th:text="${r.processName}">开片</td>
+                    <td class="small" th:text="${r.stationName}">-</td>
+                    <td class="text-end" th:text="${r.totalPieces}">0</td>
+                    <td class="text-end text-success" th:text="${r.goodPieces}">0</td>
+                    <td class="text-end text-danger" th:text="${r.defectPieces}">0</td>
+                    <td class="small" th:text="${r.reportText}">-</td>
+                </tr>
+                <tr th:if="${trace.reports.isEmpty()}">
+                    <td colspan="6" class="text-center text-muted py-4">暂无报工记录</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="aq-public-section" th:if="${not trace.equipment.isEmpty()}">
+        <div class="aq-public-section-head">
+            <h3 class="aq-public-section-title"><i class="bi bi-cpu me-1 text-primary"></i>工序工位与设备</h3>
+            <span class="small text-muted">来自工艺路线工序工站配置</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>序号</th>
+                    <th>工序</th>
+                    <th>工位</th>
+                    <th>设备编码</th>
+                    <th>设备名称</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${trace.equipment}">
+                    <td th:text="${e.seqNo}">1</td>
+                    <td th:text="${e.processName}">-</td>
+                    <td th:text="${e.stationName != null ? e.stationName : '—'}">-</td>
+                    <td><span class="aq-public-mono" th:if="${e.equipmentCode != null}" th:text="${e.equipmentCode}">EQ001</span><span th:if="${e.equipmentCode == null}">—</span></td>
+                    <td th:text="${e.equipmentName != null ? e.equipmentName : '—'}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="aq-public-section">
+        <div class="aq-public-section-head">
+            <h3 class="aq-public-section-title"><i class="bi bi-shield-check me-1 text-primary"></i>质量检验摘要</h3>
+            <span class="badge rounded-pill"
+                  th:classappend="${trace.qualityStatusTone == 'success' ? 'text-bg-success' : (trace.qualityStatusTone == 'warning' ? 'text-bg-warning' : 'text-bg-info')}"
+                  th:text="${trace.qualityStatusText}">质量状态</span>
+        </div>
+        <div class="aq-public-section-body">
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <div class="aq-public-stat">
+                        <div class="label">残次品记录</div>
+                        <div class="value" th:text="${trace.defects.size()}">0</div>
+                        <div class="sub">待处理 <span th:text="${trace.defectPendingCount}">0</span> 条</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="aq-public-stat">
+                        <div class="label">异常工序记录</div>
+                        <div class="value" th:text="${trace.abnormalCount}">0</div>
+                        <div class="sub">未关闭 <span th:text="${trace.abnormalOpenCount}">0</span> 项</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="aq-public-stat">
+                        <div class="label">违规记录</div>
+                        <div class="value" th:text="${trace.violationCount}">0</div>
+                        <div class="sub">仅展示数量统计</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="aq-public-stat">
+                        <div class="label">综合成品率</div>
+                        <div class="value text-success">
+                            <span th:if="${trace.yieldRate != null}" th:text="${#numbers.formatDecimal(trace.yieldRate,1,2)}">0.00</span>
+                            <span th:if="${trace.yieldRate == null}">--</span><span class="fs-6">%</span>
+                        </div>
+                        <div class="sub">成品 <span th:text="${trace.goodPieces}">0</span> / 总片 <span th:text="${trace.totalPieces}">0</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive mt-3" th:if="${not trace.defects.isEmpty()}">
+                <table class="table table-sm table-hover align-middle">
+                    <thead>
+                    <tr>
+                        <th>缺陷类型</th>
+                        <th>发生工序</th>
+                        <th class="text-end">残次数量</th>
+                        <th>处理状态</th>
+                        <th>上报时间</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${trace.defects}">
+                        <td><span class="badge text-bg-danger" th:text="${d.defectType}">规格不符</span></td>
+                        <td th:text="${d.processName}">开片</td>
+                        <td class="text-end text-danger fw-semibold" th:text="${#numbers.formatDecimal(d.defectQty,1,2)}">0.00</td>
+                        <td>
+                            <span class="badge rounded-pill"
+                                  th:classappend="${d.handleStatusLabel == '已处理' ? 'text-bg-success' : (d.handleStatusLabel == '待处理' ? 'text-bg-warning' : 'text-bg-secondary')}"
+                                  th:text="${d.handleStatusLabel}">待处理</span>
+                        </td>
+                        <td class="small" th:text="${d.reportText}">-</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="aq-public-footer">
+        <div><i class="bi bi-qr-code me-1"></i>本报告由 AquaMES 水产品加工 MES 自动生成，仅展示可公开的追溯信息，不包含人员、客户及内部备注。</div>
+        <div>如需核验，请核对追溯码尾号 <span class="aq-public-mono" th:text="${tokenTail}">token</span> 与页面生成时间 <span th:text="${trace.generatedText}">-</span>。</div>
+    </div>
+</div>
+<script>
+    (function () {
+        try {
+            if (new URLSearchParams(window.location.search).get('print') === '1') {
+                window.addEventListener('load', function () {
+                    setTimeout(function () { window.print(); }, 350);
+                });
+            }
+        } catch (e) {
+            // 忽略旧浏览器不支持 URLSearchParams 的情况
+        }
+    })();
+</script>
+</body>
+</html>

@@ -88,3 +88,9 @@ aquames:
     ip-max-per-window: ${AQUAMES_REGISTER_IP_MAX:5}
     window-seconds: ${AQUAMES_REGISTER_WINDOW_SECONDS:600}
     lock-seconds: ${AQUAMES_REGISTER_LOCK_SECONDS:600}
+  alert:
+    # 预警个人已读/忽略状态文件（不新增数据库表；默认运行目录 data/alert-state.json）
+    state-file: ${AQUAMES_ALERT_STATE_FILE:data/alert-state.json}
+  trace:
+    # 成品溯源码 HMAC-SHA256 签名密钥（部署到生产/公网前请通过环境变量覆盖为随机强密钥）
+    secret: ${AQUAMES_TRACE_SECRET:aquames-trace-dev-secret-please-change-in-prod-2027}

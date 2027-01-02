@@ -7,10 +7,10 @@
     <div class="aquames-main">
         <header th:replace="~{layout/main :: topbar}"></header>
         <main class="aquames-content">
-            <div class="aq-hero mb-4">
+            <div class="aq-hero aq-dash-hero mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                     <div>
-                        <div class="small text-white-50 mb-1"><i class="bi bi-droplet-half me-1"></i>AquaMES 水产品加工 MES</div>
+                        <div class="small text-white-50 mb-1"><i class="bi bi-droplet-half me-1"></i>AquaMES 水产品加工 MES · 生产指挥台</div>
                         <div class="aq-hero-title">欢迎回来，<span th:text="${loginUser.nickName}">用户</span></div>
                         <div class="mt-2 opacity-75">
                             <i class="bi bi-person-badge me-1"></i><span th:text="${loginUser.roleNamesText}">角色</span>
@@ -19,98 +19,126 @@
                             </span>
                         </div>
                     </div>
-                    <div class="text-end small opacity-75 d-none d-md-block">
+                    <div class="text-end small opacity-75">
                         <div>账号：<span th:text="${loginUser.userName}">admin</span></div>
-                        <div class="mt-1">生产执行管理系统 · RBAC 权限已生效</div>
+                        <div class="mt-1 d-none d-md-block">数据按当前角色权限实时汇总</div>
+                        <div class="mt-2 d-flex align-items-center justify-content-end gap-2">
+                            <span id="dash-generated-at" class="text-white-50"></span>
+                            <button type="button" class="btn btn-sm btn-light aq-dash-refresh" id="btn-dash-refresh" title="刷新工作台数据">
+                                <i class="bi bi-arrow-clockwise me-1"></i>刷新
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <th:block th:if="${loginUser.hasPerm('system:user:list') or loginUser.hasPerm('system:role:list') or loginUser.hasPerm('system:menu:list') or loginUser.hasPerm('system:dict:list') or loginUser.hasPerm('system:log:list')}">
-                <div class="aq-page-head">
-                    <h2 class="aq-page-title">系统管理快捷入口</h2>
+            <!-- KPI 卡片（按角色权限动态返回） -->
+            <div class="row g-3 mb-4" id="dash-kpis">
+                <div class="col-12">
+                    <div class="aq-card"><div class="aq-card-body text-center text-muted py-4"><i class="bi bi-arrow-repeat me-1"></i>正在加载工作台数据...</div></div>
                 </div>
-                <div class="row g-3 mb-4">
-                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:user:list')}">
-                        <a class="aq-stat-card" th:href="@{/system/user}">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="aq-stat-icon"><i class="bi bi-people"></i></span>
-                                <div>
-                                    <div class="fw-semibold">用户管理</div>
-                                    <div class="small text-muted mt-1">账号、角色分配、重置密码与启停</div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:role:list')}">
-                        <a class="aq-stat-card" th:href="@{/system/role}">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="aq-stat-icon"><i class="bi bi-person-badge"></i></span>
-                                <div>
-                                    <div class="fw-semibold">角色管理</div>
-                                    <div class="small text-muted mt-1">角色维护与菜单按钮授权</div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:menu:list')}">
-                        <a class="aq-stat-card" th:href="@{/system/menu}">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="aq-stat-icon"><i class="bi bi-list"></i></span>
-                                <div>
-                                    <div class="fw-semibold">菜单管理</div>
-                                    <div class="small text-muted mt-1">目录、菜单与按钮权限标识</div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:dict:list')}">
-                        <a class="aq-stat-card" th:href="@{/system/dict}">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="aq-stat-icon"><i class="bi bi-book"></i></span>
-                                <div>
-                                    <div class="fw-semibold">数据字典</div>
-                                    <div class="small text-muted mt-1">状态枚举、下拉选项与标签样式</div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                    <div class="col-sm-6 col-xl-3" th:if="${loginUser.hasPerm('system:log:list')}">
-                        <a class="aq-stat-card" th:href="@{/system/log}">
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="aq-stat-icon"><i class="bi bi-journal-text"></i></span>
-                                <div>
-                                    <div class="fw-semibold">操作日志</div>
-                                    <div class="small text-muted mt-1">登录与关键操作审计追溯</div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-            </th:block>
-            <th:block th:unless="${loginUser.hasPerm('system:user:list') or loginUser.hasPerm('system:role:list') or loginUser.hasPerm('system:menu:list') or loginUser.hasPerm('system:dict:list') or loginUser.hasPerm('system:log:list')}">
-                <div class="aq-card mb-4">
-                    <div class="aq-card-body">
-                        <div class="fw-semibold mb-2"><i class="bi bi-grid-3x3-gap me-1 text-primary"></i>开始工作</div>
-                        <div class="small text-muted">您当前账号可访问的业务模块已列在左侧菜单中；如需更多权限，请联系管理员调整角色授权。</div>
-                    </div>
-                </div>
-            </th:block>
+            </div>
 
-            <div class="aq-card">
-                <div class="aq-card-body">
-                    <div class="fw-semibold mb-2"><i class="bi bi-compass me-1 text-primary"></i>使用说明</div>
-                    <ul class="mb-0 small text-muted" style="line-height: 1.9;">
-                        <li>左侧菜单根据当前账号的角色权限动态加载，点击菜单进入对应业务页面。</li>
-                        <li>当前版本已完成公共平台（登录认证、RBAC 权限、数据字典、操作日志）、基础资料/BOM/库存、工艺管理、生产管理、质量管理、设备管理（含备件目录与故障诊断辅助）、数据采集、统计分析与追溯等全部模块。</li>
-                        <li>系统已通过 W07～W16 功能回归、跨模块端到端联调及深度异常测试，覆盖核心业务闭环、权限边界、并发控制、状态机、异常响应与页面安全。</li>
-                        <li>已知限制：本系统定位为课程实践项目，登录失败锁定在单机进程内生效，部署到公网前建议启用 HTTPS、反向代理统一认证与集中式会话存储。</li>
-                    </ul>
+            <!-- 图表区（有权限且存在数据时才显示） -->
+            <div class="row g-3 mb-4 d-none" id="dash-charts">
+                <div class="col-12 col-lg-8" id="dash-trend-wrap">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="fw-semibold"><i class="bi bi-bar-chart-line me-1 text-primary"></i>报工与成品率趋势</div>
+                                <span class="small text-muted">最近 7 个有报工记录的生产日</span>
+                            </div>
+                            <div id="dash-trend-chart" class="aq-chart-box aq-dash-chart"></div>
+                        </div>
+                    </div>
                 </div>
+                <div class="col-12 col-lg-4" id="dash-wo-wrap">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="fw-semibold mb-2"><i class="bi bi-pie-chart me-1 text-primary"></i>工单状态分布</div>
+                            <div id="dash-wo-chart" class="aq-chart-box aq-dash-chart"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 d-none" id="dash-defect-wrap">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="fw-semibold mb-2"><i class="bi bi-bar-chart me-1 text-primary"></i>残次品类型分布</div>
+                            <div id="dash-defect-chart" class="aq-chart-box aq-dash-chart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <!-- 预警与待办 -->
+                <div class="col-12 col-xl-8">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <div class="fw-semibold">
+                                    <i class="bi bi-bell me-1 text-danger"></i>预警与待办
+                                    <span class="badge rounded-pill text-bg-danger ms-1 d-none" id="dash-alert-badge">0</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="small text-muted" id="dash-alert-sub"></span>
+                                    <a href="/alert" class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-right-circle me-1"></i>进入预警中心</a>
+                                </div>
+                            </div>
+                            <div id="dash-alerts">
+                                <div class="text-center text-muted py-4 small"><i class="bi bi-arrow-repeat me-1"></i>正在扫描规则...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 快捷入口 -->
+                <div class="col-12 col-xl-4">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="fw-semibold mb-3"><i class="bi bi-grid-3x3-gap me-1 text-primary"></i>快捷入口</div>
+                            <div id="dash-actions" class="aq-quick-grid">
+                                <div class="small text-muted py-3 text-center">正在加载...</div>
+                            </div>
+                            <div class="small text-muted mt-3 pt-2 border-top">
+                                <i class="bi bi-shield-check me-1"></i>快捷入口与数据均按当前角色权限生成，读写范围与左侧菜单一致。
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 最近操作动态（仅具备日志查看权限的角色可见） -->
+            <div class="aq-card d-none" id="dash-logs-card">
+                <div class="aq-card-body pb-0 d-flex align-items-center justify-content-between">
+                    <div class="fw-semibold"><i class="bi bi-clock-history me-1 text-primary"></i>最近操作动态</div>
+                    <a href="/system/log" class="small text-decoration-none">查看全部日志 <i class="bi bi-chevron-right"></i></a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover aq-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>操作模块</th>
+                            <th>操作人</th>
+                            <th>请求地址</th>
+                            <th>结果</th>
+                            <th class="text-end">耗时(ms)</th>
+                        </tr>
+                        </thead>
+                        <tbody id="dash-logs"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="small text-muted mt-3">
+                <i class="bi bi-info-circle me-1"></i>数据来源：现有业务表与 5 个统计视图实时聚合；预警规则涵盖库存、工单、质量、设备与账号安全，个人已读/忽略状态互不影响。
             </div>
         </main>
     </div>
 </div>
 <th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/lib/echarts/echarts.min.js}"></script>
+<script th:src="@{/js/dashboard.js}"></script>
 </body>
 </html>

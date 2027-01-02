@@ -13,7 +13,7 @@
 
     <groupId>com.aquames</groupId>
     <artifactId>aquames</artifactId>
-    <version>3.1.0</version>
+    <version>4.0.0</version>
     <packaging>jar</packaging>
     <name>AquaMES</name>
     <description>AquaMES 水产品加工 MES 生产执行管理系统</description>
@@ -26,6 +26,7 @@
         <pagehelper.version>1.4.7</pagehelper.version>
         <druid.version>1.2.23</druid.version>
         <mysql-connector.version>8.3.0</mysql-connector.version>
+        <zxing.version>3.5.3</zxing.version>
     </properties>
 
     <dependencies>
@@ -80,6 +81,18 @@
             <groupId>com.fazecast</groupId>
             <artifactId>jSerialComm</artifactId>
             <version>2.11.0</version>
+        </dependency>
+
+        <!-- 成品溯源码：纯 Java 生成 QR 二维码（不依赖外部网络服务） -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>${zxing.version}</version>
         </dependency>
 
         <!-- Lombok -->

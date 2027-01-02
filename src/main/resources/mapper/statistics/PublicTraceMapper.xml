@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.statistics.mapper.PublicTraceMapper">
+
+    <select id="selectProcessEquipment" resultType="com.aquames.module.statistics.mapper.PublicTraceMapper$ProcessEquipmentRow">
+        SELECT DISTINCT wp.seq_no              AS seqNo,
+                        p.process_name         AS processName,
+                        o.org_name             AS stationName,
+                        e.equipment_code       AS equipmentCode,
+                        e.equipment_name       AS equipmentName
+        FROM prod_wo_process wp
+        JOIN prc_process p ON p.process_id = wp.process_id
+        LEFT JOIN prc_process_station ps ON ps.process_id = wp.process_id AND ps.status = 1
+        LEFT JOIN bas_organization o ON o.org_id = ps.station_id
+        LEFT JOIN eqm_equipment e ON e.equipment_id = ps.equipment_id
+        WHERE wp.wo_id = #{woId}
+        ORDER BY wp.seq_no ASC, o.org_name ASC, e.equipment_code ASC
+    </select>
+
+</mapper>

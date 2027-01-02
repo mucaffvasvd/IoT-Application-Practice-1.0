@@ -516,3 +516,201 @@ body.aquares-error-page {
     font-size: 13.5px;
     margin-bottom: 8px;
 }
+
+/* ---------- V4.0 生产指挥台 / 风险预警 / 成品溯源码 ---------- */
+.aq-dash-hero {
+    padding: 22px 26px;
+}
+
+.aq-dash-refresh {
+    font-size: 12.5px;
+    padding: .18rem .55rem;
+    border-radius: .5rem;
+}
+
+.aq-dash-kpi {
+    position: relative;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.aq-dash-kpi:hover {
+    border-color: #93c5fd;
+    box-shadow: 0 6px 18px rgba(13, 110, 253, .1);
+    transform: translateY(-1px);
+}
+
+.aq-dash-kpi .aq-kpi-value {
+    margin-top: 6px;
+    font-size: 24px;
+    letter-spacing: -.2px;
+}
+
+.aq-dash-kpi.tone-danger .aq-kpi-value { color: #dc3545; }
+.aq-dash-kpi.tone-warning .aq-kpi-value { color: #d97706; }
+.aq-dash-kpi.tone-success .aq-kpi-value { color: #15803d; }
+.aq-dash-kpi.tone-info .aq-kpi-value { color: #0284c7; }
+.aq-dash-kpi.tone-primary .aq-kpi-value { color: #0d6efd; }
+
+.aq-dash-unit {
+    font-size: 12px;
+    font-weight: 400;
+    color: #9ca3af;
+    margin-left: 3px;
+}
+
+.aq-dash-kpi-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    background: #f1f5f9;
+    color: #64748b;
+    flex: 0 0 auto;
+}
+
+.aq-dash-kpi.tone-danger .aq-dash-kpi-icon { background: #fef2f2; color: #dc3545; }
+.aq-dash-kpi.tone-warning .aq-dash-kpi-icon { background: #fffbeb; color: #d97706; }
+.aq-dash-kpi.tone-success .aq-dash-kpi-icon { background: #f0fdf4; color: #15803d; }
+.aq-dash-kpi.tone-info .aq-dash-kpi-icon { background: #f0f9ff; color: #0284c7; }
+.aq-dash-kpi.tone-primary .aq-dash-kpi-icon { background: #eff6ff; color: #0d6efd; }
+
+.aq-dash-chart {
+    height: 290px;
+}
+
+.aq-alert-mini {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #eef2f7;
+    border-left: 3px solid #0d6efd;
+    border-radius: .6rem;
+    background: #fbfdff;
+    margin-bottom: 9px;
+}
+
+.aq-alert-mini:last-child {
+    margin-bottom: 0;
+}
+
+.aq-alert-mini.level-HIGH { border-left-color: #dc3545; background: #fffafa; }
+.aq-alert-mini.level-MEDIUM { border-left-color: #f59e0b; background: #fffdf7; }
+.aq-alert-mini.level-LOW { border-left-color: #0dcaf0; background: #f8fdff; }
+
+.aq-alert-mini-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.aq-alert-mini-body .small.text-muted {
+    line-height: 1.55;
+}
+
+.aq-quick-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+
+.aq-quick-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid #eef2f7;
+    border-radius: .6rem;
+    text-decoration: none;
+    color: inherit;
+    background: #fff;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.aq-quick-item:hover {
+    border-color: #93c5fd;
+    background: #f8fbff;
+    box-shadow: 0 3px 10px rgba(13, 110, 253, .08);
+    color: inherit;
+}
+
+.aq-quick-icon {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    background: #f1f5f9;
+}
+
+.aq-quick-desc {
+    font-size: 11.5px;
+    line-height: 1.35;
+}
+
+.aq-alert-kpi.tone-danger .aq-kpi-value { color: #dc3545; }
+.aq-alert-kpi.tone-warning .aq-kpi-value { color: #d97706; }
+.aq-alert-kpi.tone-success .aq-kpi-value { color: #15803d; }
+.aq-alert-kpi.tone-secondary .aq-kpi-value { color: #64748b; }
+
+.aq-alert-type-select {
+    width: 150px;
+}
+
+.aq-alert-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.aq-alert-card.is-ignored {
+    opacity: .72;
+    background: #fbfcfd;
+}
+
+.aq-alert-stripe {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+}
+
+.aq-alert-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.aq-alert-content {
+    font-size: 13.5px;
+    color: #475569;
+    line-height: 1.65;
+}
+
+.aq-alert-suggestion {
+    font-size: 13px;
+    color: #0f766e;
+    background: #f0fdfa;
+    border: 1px dashed #99f6e4;
+    border-radius: .5rem;
+    padding: 7px 10px;
+    line-height: 1.55;
+}
+
+.aq-trace-qr-box {
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .08);
+}
+
+@keyframes aq-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.aq-spin {
+    display: inline-block;
+    animation: aq-spin .9s linear infinite;
+}

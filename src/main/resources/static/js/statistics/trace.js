@@ -228,6 +228,84 @@
         });
     }
 
+    /* ---------------- 成品溯源码 ---------------- */
+
+    function renderTraceCode(v) {
+        if (!v) { return; }
+        var html = '<div class="aq-card"><div class="aq-card-body">' +
+            '<div class="row g-4 align-items-center">' +
+            '<div class="col-12 col-md-4 text-center">' +
+            '<div class="aq-trace-qr-box d-inline-block p-2 bg-white border rounded-3">' +
+            '<img src="' + esc(v.qrUrl) + '" alt="成品溯源码" class="img-fluid" style="width:220px;height:220px;">' +
+            '</div>' +
+            '<div class="small text-muted mt-2">扫码查看公开追溯报告</div>' +
+            '</div>' +
+            '<div class="col-12 col-md-8">' +
+            '<div class="d-flex flex-wrap align-items-center gap-2 mb-2">' +
+            '<h5 class="mb-0"><i class="bi bi-qr-code me-1 text-primary"></i>' + esc(v.woNo) + ' · ' + esc(v.productName) + '</h5>' +
+            '<span class="badge text-bg-success">签名有效</span>' +
+            '</div>' +
+            '<div class="small text-muted">该二维码指向公开只读追溯页，手机或其他电脑扫码/打开链接无需登录即可查看；页面仅展示脱敏后的产品、批次、工序、原料批次、报工与质量摘要。</div>' +
+            '<label class="form-label mt-3 mb-1" for="trace-public-url">公开追溯链接</label>' +
+            '<div class="input-group input-group-sm">' +
+            '<input type="text" class="form-control" id="trace-public-url" readonly value="' + esc(v.traceUrl) + '">' +
+            '<button class="btn btn-outline-primary" type="button" id="btn-copy-trace-url"><i class="bi bi-clipboard me-1"></i>复制链接</button>' +
+            '</div>' +
+            '<div class="d-flex flex-wrap gap-2 mt-3">' +
+            '<a href="' + esc(v.traceUrl) + '" target="_blank" rel="noopener" class="btn btn-primary btn-sm"><i class="bi bi-box-arrow-up-right me-1"></i>打开溯源页</a>' +
+            '<a href="' + esc(v.qrDownloadUrl) + '" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download me-1"></i>下载二维码 PNG</a>' +
+            '<button type="button" class="btn btn-outline-success btn-sm" id="btn-open-print"><i class="bi bi-printer me-1"></i>打印追溯报告</button>' +
+            '</div>' +
+            '<div class="small text-muted mt-3"><i class="bi bi-shield-check me-1"></i>追溯 token 使用 HMAC-SHA256 签名，无法通过修改工单号枚举其他批次。</div>' +
+            '</div>' +
+            '</div>' +
+            '</div></div>';
+        $('#trace-code-result').html(html).removeClass('d-none');
+    }
+
+    function generateTraceCode() {
+        var woNo = $.trim($('#code-wo-select').val() || '');
+        if (!woNo) {
+            AquaMES.toast('请先选择成品生产工单', 'warning');
+            return;
+        }
+        var $btn = $('#btn-gen-code');
+        $btn.prop('disabled', true).find('i').addClass('aq-spin');
+        AquaMES.get('/api/statistics/trace-code', { woNo: woNo }, function (data) {
+            renderTraceCode(data);
+        }).always(function () {
+            $btn.prop('disabled', false).find('i').removeClass('aq-spin');
+        });
+    }
+
+    function copyTraceUrl() {
+        var $input = $('#trace-public-url');
+        var url = $input.val();
+        if (!url) { return; }
+        function done() { AquaMES.toast('公开追溯链接已复制', 'success'); }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(done, function () { fallbackCopy($input, done); });
+        } else {
+            fallbackCopy($input, done);
+        }
+    }
+
+    function fallbackCopy($input, done) {
+        $input[0].removeAttribute('readonly');
+        $input[0].select();
+        $input[0].setSelectionRange(0, 99999);
+        try {
+            if (document.execCommand('copy')) {
+                done();
+            } else {
+                AquaMES.toast('请手动选中链接复制', 'warning');
+            }
+        } catch (e) {
+            AquaMES.toast('请手动选中链接复制', 'warning');
+        }
+        $input.attr('readonly', 'readonly');
+    }
+
     /* ---------------- 初始化 ---------------- */
 
     function loadWorkOrderOptions() {
@@ -237,10 +315,29 @@
                 html += '<option value="' + AquaMES.escapeHtml(w.woNo) + '">' + AquaMES.escapeHtml(w.woNo + ' - ' + (w.productName || '')) + '</option>';
             });
             $('#wo-select').html(html);
+            $('#code-wo-select').html(html);
         });
     }
 
+    function syncTabPlaceholder(target) {
+        if (target === '#pane-code') {
+            $('#trace-placeholder, #trace-loading, #wo-trace-result, #batch-trace-result').addClass('d-none');
+            return;
+        }
+        $('#trace-loading').addClass('d-none');
+        if (target === '#pane-wo') {
+            $('#batch-trace-result').addClass('d-none');
+            $('#trace-placeholder').toggleClass('d-none', !$('#wo-trace-result').hasClass('d-none'));
+        } else if (target === '#pane-batch') {
+            $('#wo-trace-result').addClass('d-none');
+            $('#trace-placeholder').toggleClass('d-none', !$('#batch-trace-result').hasClass('d-none'));
+        }
+    }
+
     function bindEvents() {
+        $('#trace-tabs button[data-bs-toggle="pill"]').on('shown.bs.tab', function (e) {
+            syncTabPlaceholder($(e.target).attr('data-bs-target'));
+        });
         $('#btn-trace-wo').on('click', traceWorkOrder);
         $('#wo-select').on('change', function () {
             var v = $(this).val();
@@ -255,6 +352,15 @@
         $('#btn-trace-batch').on('click', traceBatch);
         $('#batch-form').on('keydown', 'input', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); traceBatch(); }
+        });
+        $('#btn-gen-code').on('click', generateTraceCode);
+        $('#trace-code-result').on('click', '#btn-copy-trace-url', copyTraceUrl);
+        $('#trace-code-result').on('click', '#btn-open-print', function () {
+            var $input = $('#trace-public-url');
+            var url = $input.val();
+            if (!url) { return; }
+            var printUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'print=1';
+            window.open(printUrl, '_blank', 'noopener');
         });
     }
 
