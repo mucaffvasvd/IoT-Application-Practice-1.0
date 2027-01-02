@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>账号注册 - AquaMES</title>
+    <link rel="icon" th:href="@{/favicon.ico}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="aquames-login-page">
+<div class="container">
+    <div class="row justify-content-center align-items-center min-vh-100 py-4">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="card shadow-lg border-0 aquames-login-card">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <div class="aquames-logo mb-3"><i class="bi bi-droplet-half"></i></div>
+                        <h1 class="h3 fw-bold mb-1">注册账号</h1>
+                        <div class="text-muted small">AquaMES 水产品加工 MES 生产执行管理系统</div>
+                    </div>
+
+                    <div th:if="${error}" class="alert alert-danger py-2 small" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i><span th:text="${error}">错误</span>
+                    </div>
+                    <div id="register-error" class="alert alert-danger py-2 small d-none" role="alert">
+                        <i class="bi bi-exclamation-circle me-1"></i><span id="register-error-text"></span>
+                    </div>
+
+                    <form th:action="@{/register}" th:object="${form}" method="post" id="register-form" novalidate>
+                        <input type="hidden" name="_csrf" th:value="${_csrf}">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="userName">登录账号 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control" id="userName" th:field="*{userName}"
+                                           maxlength="32" placeholder="3-32 位字母、数字或下划线" autocomplete="username" required autofocus>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="nickName">姓名 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                                    <input type="text" class="form-control" id="nickName" th:field="*{nickName}"
+                                           maxlength="50" placeholder="请输入真实姓名" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="password">登录密码 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                                    <input type="password" class="form-control" id="password" name="password"
+                                           maxlength="32" placeholder="6-32 位" autocomplete="new-password" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="confirmPassword">确认密码 <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
+                                    <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
+                                           maxlength="32" placeholder="请再次输入密码" autocomplete="new-password" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="phone">手机号码</label>
+                                <input type="text" class="form-control" id="phone" th:field="*{phone}"
+                                       maxlength="20" placeholder="选填，11 位手机号">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="email">邮箱</label>
+                                <input type="email" class="form-control" id="email" th:field="*{email}"
+                                       maxlength="64" placeholder="选填，name@example.com">
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border small mt-3 mb-3">
+                            <i class="bi bi-info-circle me-1 text-primary"></i>
+                            注册成功后账号默认<strong>没有任何角色和业务权限</strong>，需要管理员在“系统管理 → 用户管理”中分配角色后才能登录并看到对应角色的功能。
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2" id="btn-register">注 册</button>
+                    </form>
+
+                    <div class="text-center small mt-3">
+                        <span class="text-muted">已有账号？</span>
+                        <a th:href="@{/login}" class="text-decoration-none">返回登录</a>
+                    </div>
+                    <div class="text-center text-muted small mt-4">AquaMES V2.0 · 水产品加工 MES 生产执行管理系统</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/register.js}"></script>
+</body>
+</html>

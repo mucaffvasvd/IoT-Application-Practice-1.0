@@ -17,7 +17,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     };
 
     private static final String[] PUBLIC_PATHS = {
-            "/", "/login", "/logout", "/error", "/error/**"
+            "/", "/login", "/logout", "/register", "/error", "/error/**"
     };
 
     private final LoginInterceptor loginInterceptor;

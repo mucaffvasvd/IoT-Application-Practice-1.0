@@ -61,8 +61,10 @@
                         ? '<span class="badge text-bg-success">正常</span>'
                         : '<span class="badge text-bg-danger">停用</span>';
                     var ops = '';
+                    var pendingRole = !u.roleNames;
                     if (window.AQ_PERMS.edit) {
-                        ops += '<button class="btn btn-outline-primary btn-sm me-1" data-act="edit" data-id="' + u.userId + '">修改</button>';
+                        ops += '<button class="btn btn-outline-' + (pendingRole ? 'success' : 'primary') + ' btn-sm me-1" data-act="edit" data-id="' + u.userId + '">' +
+                            (pendingRole ? '分配角色' : '修改') + '</button>';
                     }
                     if (window.AQ_PERMS.resetPwd) {
                         ops += '<button class="btn btn-outline-warning btn-sm me-1" data-act="reset" data-id="' + u.userId + '">重置密码</button>';
@@ -84,7 +86,7 @@
                         '<td>' + AquaMES.escapeHtml(u.nickName) + '</td>' +
                         '<td>' + (u.empNo ? '<span class="aq-code">' + AquaMES.escapeHtml(u.empNo) + '</span>' : '-') + '</td>' +
                         '<td>' + AquaMES.escapeHtml(u.orgName || '-') + '</td>' +
-                        '<td>' + AquaMES.escapeHtml(u.roleNames || '-') + '</td>' +
+                        '<td>' + (u.roleNames ? AquaMES.escapeHtml(u.roleNames) : '<span class="badge text-bg-warning">待分配角色</span>') + '</td>' +
                         '<td>' + AquaMES.escapeHtml(u.phone || '-') + '</td>' +
                         '<td>' + statusBadge + '</td>' +
                         '<td class="text-muted">' + AquaMES.formatDateTime(u.loginTime) + '</td>' +
@@ -124,7 +126,8 @@
     function openEdit(userId) {
         AquaMES.get('/api/system/user/' + userId, {}, function (u) {
             state.editing = u;
-            $('#user-modal-title').text('修改用户 - ' + u.userName);
+            var pendingRole = !u.roleIds || u.roleIds.length === 0;
+            $('#user-modal-title').text((pendingRole ? '分配角色 - ' : '修改用户 - ') + u.userName);
             $('#user-userId').val(u.userId);
             $('#user-userName').val(u.userName).prop('disabled', true);
             $('#user-nickName').val(u.nickName || '');
@@ -144,7 +147,9 @@
             } else {
                 $('#user-status').prop('disabled', false);
                 $('.user-role-cb').prop('disabled', false);
-                $('#user-role-hint').text('至少选择一个角色。');
+                $('#user-role-hint').text(pendingRole
+                    ? '该账号尚未分配角色权限（如自助注册账号），请勾选至少一个角色并保存；保存后用户即可登录，且只看到该角色被授权的菜单与读写操作。'
+                    : '至少选择一个角色；角色决定该用户可访问的菜单和读写权限。');
             }
             AquaMES.showModal('user-modal');
         });
@@ -168,8 +173,8 @@
             return;
         }
         var roleIds = $('.user-role-cb:checked').map(function () { return Number($(this).val()); }).get();
-        if (!isEdit && roleIds.length === 0) {
-            AquaMES.toast('请至少选择一个角色', 'warning');
+        if (roleIds.length === 0) {
+            AquaMES.toast('请至少选择一个角色，否则用户无法登录', 'warning');
             return;
         }
         var orgVal = $('#user-orgId').val();
@@ -186,10 +191,11 @@
             remark: $('#user-remark').val().trim(),
             roleIds: roleIds
         };
+        var wasPending = isEdit && (!state.editing.roleIds || state.editing.roleIds.length === 0);
         var url = isEdit ? '/api/system/user/edit' : '/api/system/user/add';
         AquaMES.postJson(url, dto, function () {
             AquaMES.hideModal('user-modal');
-            AquaMES.toast(isEdit ? '用户修改成功' : '用户新增成功', 'success');
+            AquaMES.toast(wasPending ? '角色权限分配成功，用户现在可以登录' : (isEdit ? '用户修改成功' : '用户新增成功'), 'success');
             loadUsers();
         });
     }
