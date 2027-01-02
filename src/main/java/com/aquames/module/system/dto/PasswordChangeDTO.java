@@ -18,7 +18,7 @@ public class PasswordChangeDTO implements Serializable {
     private String oldPassword;
 
     @NotBlank(message = "请输入新密码")
-    @Size(min = 6, max = 32, message = "新密码长度为 6-32 位")
+    @Size(min = 8, max = 32, message = "新密码长度为 8-32 位")
     private String newPassword;
 
     @NotBlank(message = "请再次输入新密码")

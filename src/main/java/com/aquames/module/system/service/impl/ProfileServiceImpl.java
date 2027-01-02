@@ -1,6 +1,7 @@
 package com.aquames.module.system.service.impl;
 
 import com.aquames.common.BusinessException;
+import com.aquames.common.PasswordPolicy;
 import com.aquames.common.Result;
 import com.aquames.framework.security.LoginUser;
 import com.aquames.framework.security.SecurityUtils;
@@ -76,6 +77,7 @@ public class ProfileServiceImpl implements ProfileService {
         if (!passwordEncoder.matches(dto.getOldPassword(), user.getPassword())) {
             throw new BusinessException("原密码不正确");
         }
+        PasswordPolicy.validate(dto.getNewPassword(), user.getUserName(), "新密码");
         LocalDateTime now = LocalDateTime.now();
         userMapper.resetPassword(userId, passwordEncoder.encode(dto.getNewPassword()), now, user.getUserName(), now);
     }

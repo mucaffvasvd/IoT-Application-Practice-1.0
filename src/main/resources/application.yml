@@ -12,8 +12,10 @@ server:
       cookie:
         name: JSESSIONID
         http-only: true
+        secure: ${AQUAMES_COOKIE_SECURE:false}
         same-site: lax
         path: /
+  forward-headers-strategy: ${AQUAMES_FORWARD_HEADERS_STRATEGY:none}
 
 spring:
   application:
@@ -72,3 +74,17 @@ logging:
   level:
     root: info
     com.aquames: debug
+
+aquames:
+  security:
+    # 可信反向代理 IP/CIDR，逗号分隔；默认留空表示不信任任何代理头，直接使用 remoteAddr
+    trusted-proxies: ${AQUAMES_TRUSTED_PROXIES:}
+    # 公网 HTTPS 部署通过 application-prod.yml 或环境变量开启 HSTS
+    hsts-enabled: ${AQUAMES_HSTS_ENABLED:false}
+  register:
+    # 是否开放公开自助注册页 /register
+    enabled: ${AQUAMES_REGISTER_ENABLED:true}
+    # 同一 IP 在统计窗口内允许提交的注册请求上限
+    ip-max-per-window: ${AQUAMES_REGISTER_IP_MAX:5}
+    window-seconds: ${AQUAMES_REGISTER_WINDOW_SECONDS:600}
+    lock-seconds: ${AQUAMES_REGISTER_LOCK_SECONDS:600}

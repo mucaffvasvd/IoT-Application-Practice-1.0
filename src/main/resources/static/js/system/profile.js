@@ -38,8 +38,14 @@
         var newPassword = $('#pwd-newPassword').val();
         var confirmPassword = $('#pwd-confirmPassword').val();
         if (!oldPassword) { AquaMES.toast('请输入原密码', 'warning'); return; }
-        if (!newPassword || newPassword.length < 6 || newPassword.length > 32) {
-            AquaMES.toast('新密码长度为 6-32 位', 'warning'); return;
+        if (!newPassword || newPassword.length < 8 || newPassword.length > 32) {
+            AquaMES.toast('新密码长度为 8-32 位', 'warning'); return;
+        }
+        if (!/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+            AquaMES.toast('新密码必须同时包含字母和数字', 'warning'); return;
+        }
+        if (newPassword.toLowerCase() === '123456' || newPassword.toLowerCase() === '12345678') {
+            AquaMES.toast('新密码过于简单，请勿使用常见弱口令', 'warning'); return;
         }
         if (newPassword !== confirmPassword) { AquaMES.toast('两次输入的新密码不一致', 'warning'); return; }
         if (newPassword === oldPassword) { AquaMES.toast('新密码不能与原密码相同', 'warning'); return; }

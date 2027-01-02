@@ -37,9 +37,12 @@
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item text-danger" th:href="@{/logout}" onclick="return confirm('确定退出登录吗？');">
-                        <i class="bi bi-box-arrow-right me-1"></i>退出登录
-                    </a>
+                    <form th:action="@{/logout}" method="post" class="d-inline" onsubmit="return confirm('确定退出登录吗？');">
+                        <input type="hidden" name="_csrf" th:value="${_csrf}">
+                        <button type="submit" class="dropdown-item text-danger">
+                            <i class="bi bi-box-arrow-right me-1"></i>退出登录
+                        </button>
+                    </form>
                 </li>
             </ul>
         </div>

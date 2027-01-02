@@ -18,6 +18,7 @@
 - [x] V1.1 深度测试问题整改（D-01～D-12：选项接口权限与字段脱敏、登录失败锁定、CSRF 与同源校验、保养补录/周期/同日唯一、HTTP 状态语义、文案/favicon/安全响应头，以及个人中心/自助改密、备件目录、故障诊断辅助）—— 已完成并通过 81 项回归断言（2027-01-02）
 - [x] V2.0 正式版（2027-01-02）：工程版本升级为 `2.0.0`，整合 W06～W16 全部业务模块与 V1.1 深度测试整改，完成编译打包、演示库重置与冒烟验证，发布 GitHub Release `v2.0`
 - [x] V3.0 正式版（2027-01-02）：在 V2.0 基础上新增公开的账号自助注册页 `/register` 与登录页注册入口；注册账号默认无角色、无法登录，需管理员在用户管理中分配角色后生效；用户管理突出显示“待分配角色”并提供“分配角色”入口；按 7 个角色落实菜单可见范围与读写权限隔离（页面/接口无权限均返回 403）；工程版本升级为 `3.0.0`，发布 GitHub Release `v3.0`
+- [x] V3.0 深度测试整改（2027-01-02，dev）：修复 V3-01～V3-06（工单修改路径 404、GET 注销、伪造 XFF/X-Real-IP、未知 /api 默认错误 JSON、弱口令与 HTTPS/HSTS/Secure Cookie 加固、注册限流/开关/审计日志），并新增单元测试与 57 项 HTTP 验证断言
 
 ### V1.1 深度测试问题整改说明（2027-01-02）
 
@@ -35,7 +36,7 @@
 
 ### V3.0 账号注册与角色读写隔离（2027-01-02）
 
-- **自助注册：** 登录页新增“立即注册”入口，公开页面 `/register` 填写登录账号（3-32 位字母/数字/下划线）、姓名、密码（6-32 位，两次确认）、选填手机号与邮箱；服务端通过 Bean Validation + BCrypt 校验并写入 `sys_user`，**不写入 `sys_user_role`**，表单中伪造的 `roleIds`/`status` 等字段不会被绑定。
+- **自助注册：** 登录页新增“立即注册”入口，公开页面 `/register` 填写登录账号（3-32 位字母/数字/下划线）、姓名、密码（8-32 位且同时包含字母和数字，禁止常见弱口令与登录账号，两次确认）、选填手机号与邮箱；服务端通过 Bean Validation + BCrypt 校验并写入 `sys_user`，**不写入 `sys_user_role`**，表单中伪造的 `roleIds`/`status` 等字段不会被绑定。
 - **待管理员分配：** 未分配角色的账号登录会被 `AuthServiceImpl` 拒绝，提示“账号未分配角色或角色已停用，请联系管理员”，不会建立登录会话；管理员在“系统管理 → 用户管理”中看到“待分配角色”标识与“分配角色”按钮，打开编辑弹窗勾选角色并保存（`POST /api/system/user/edit`，需 `system:user:edit`），用户即可登录且只看到该角色被授权的菜单和操作。
 - **隔离机制：** 菜单由 `sys_user_role → sys_role_menu → sys_menu` 动态加载；页面按钮由 `loginUser.hasPerm(...)` 控制显示，前端脚本由 `AQ_PERMS` 控制；后端页面与接口均通过 `PermissionInterceptor` 校验 `@RequiresPerm` / `@RequiresAnyPerm`，读权限（`list`/`query`）与写权限（`add`/`edit`/`delete`/`enable`/`execute`/`dispatch`/`finish`/`start`/`import`/`export`/`replay`/`handle`）分离，越权页面返回 403 提示页、越权接口返回 HTTP 403 + `Result(403)`。
 - **角色读写划分：**
@@ -48,6 +49,19 @@
   | `operator` 车间操作员 | 故障诊断、设备故障查询、采集记录查询 | 生产报工、上岗登记/下岗、采集记录补录/回放、故障上报 |
   | `qc` 质检员 | 生产工单、成品率与统计分析 | 残次品、违规记录、异常工序处理 |
   | `repair` 设备维修员 | 故障诊断、保养记录、设备故障查询 | 设备台账、保养计划/执行、维修派工/开工/完工、备件目录维护 |
+
+### V3.0 深度测试整改（V3-01～V3-06，2027-01-02）
+
+| 编号 | 问题 | 整改结果 |
+|---|---|---|
+| V3-01 | 工单列表“修改”请求 `GET /api/production/work-order/{id}` 返回 404 | `static/js/production/workOrder.js` 的 `openEdit` 改为请求正确路径 `/api/production/workOrder/{id}`；旧错误路径由统一错误处理返回 404 `Result` |
+| V3-02 | `GET /logout` 不带 CSRF 也能注销 | `AuthController.logout` 改为仅接受 `POST /logout`（GET 返回 405），顶栏退出改为带隐藏 `_csrf` 的 POST 表单；`WebMvcConfig` 将 `/logout` 从公开路径移除，退出必须经过登录态与 CSRF 校验 |
+| V3-03 | 无条件信任 `X-Forwarded-For` 首值 / `X-Real-IP`，可伪造 IP 触发锁定、绕过限流、污染审计 | 新增 `ClientIpResolver`，`AuthController`、`LogAspect`、`RegisterController` 统一使用。默认 `aquames.security.trusted-proxies` 为空，只使用 `remoteAddr`，不采信任何代理头；配置可信代理 IP/CIDR（`AQUAMES_TRUSTED_PROXIES`）后，从 `X-Forwarded-For` 右向左跳过可信代理取首个不可信地址，全为可信代理时回退 `remoteAddr`；`X-Real-IP` 仅在直连对端为可信代理且无 XFF 时使用 |
+| V3-04 | 未知 `/api` 路由返回 Spring 默认 JSON（timestamp/status/error/path） | 新增 `AppErrorController` 接管 `/error`：对 `/api/**` 或 Accept JSON 的请求返回 HTTP 404/405/500 等对应状态 + 统一 `Result{code,message}`；普通页面仍渲染 `error/403`、`error/404`、`error` 模板 |
+| V3-05 | 密码最小长度 6 且允许 `123456` 等弱口令；HTTP 部署无 HSTS / Secure Cookie | 新增 `PasswordPolicy`：新密码 8-32 位、必须同时含字母和数字、禁止空白字符/常见弱口令字典/包含登录账号，已接入注册、管理员新增用户、管理员重置密码、个人自助改密；管理员重置密码不再允许留空或默认 `123456`；所有前端密码提示与校验同步。新增 `application-prod.yml`：`prod` profile 开启 `server.servlet.session.cookie.secure=true` 与 `aquames.security.hsts-enabled=true`，HTTPS 请求或开启开关时 `SecurityHeaderFilter` 输出 `Strict-Transport-Security: max-age=31536000; includeSubDomains`；本地 HTTP 默认不启用 Secure/HSTS，避免影响本机调试 |
+| V3-06 | 公开 `/register` 无限流、验证码、邮箱验证或开关，可批量注册垃圾账号 | 新增 `RegisterGuard`：`aquames.register.enabled`（`AQUAMES_REGISTER_ENABLED`，默认 `true`）控制注册开关；同一 IP 在 600 秒窗口内最多提交 5 次（`ip-max-per-window`、`window-seconds`），超限锁定 600 秒（`lock-seconds`），返回 HTTP 429 与剩余秒数提示。关闭开关时 `GET/POST /register` 重定向 `/login?registerDisabled=1`，登录页隐藏“立即注册”并提示未开放。注册成功与失败尝试均写入 `sys_oper_log`（标题“用户注册”、含来源 IP、状态、失败原因，不记录密码） |
+
+> V3.0 深度测试整改验证（2027-01-02）：新增单元测试 `PasswordPolicyTest`、`ClientIpResolverTest`、`RegisterGuardTest` 共 15 项全部通过；`test_v3_fixes.py` 57 项 HTTP 断言全部通过（覆盖 V3-01～V3-06 及前端同步检查）；原 `test_register.py` 28 项注册与角色隔离回归全部通过；另以 `--spring.profiles.active=prod --aquames.register.enabled=false` 在 8081 端口启动验证：响应带 HSTS、`JSESSIONID` 带 `Secure`、登录页隐藏注册入口、`GET/POST /register` 均被拦截并跳转提示页。演示种子账号密码仍保持 `123456`，不影响课堂演示登录。
 
 ## 2. 开发环境（本机已配置）
 

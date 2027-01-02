@@ -200,7 +200,7 @@
     }
 
     function openEdit(woId) {
-        AquaMES.get('/api/production/work-order/' + woId, {}, function (detail) {
+        AquaMES.get('/api/production/workOrder/' + woId, {}, function (detail) {
             var wo = detail.workOrder;
             state.editing = wo;
             $('#wo-form')[0].reset();

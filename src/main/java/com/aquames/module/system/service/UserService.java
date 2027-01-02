@@ -22,7 +22,7 @@ public interface UserService {
 
     void updateUser(UserSaveDTO dto);
 
-    /** 重置密码；newPassword 为空时重置为默认密码 123456 */
+    /** 重置密码为指定的强密码（8-32 位，需包含字母和数字，不允许常见弱口令） */
     void resetPassword(Long userId, String newPassword);
 
     void changeStatus(Long userId, Integer status);

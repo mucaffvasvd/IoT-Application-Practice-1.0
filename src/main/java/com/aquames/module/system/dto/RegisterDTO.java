@@ -25,7 +25,7 @@ public class RegisterDTO implements Serializable {
     private String nickName;
 
     @NotBlank(message = "登录密码不能为空")
-    @Size(min = 6, max = 32, message = "密码长度为 6-32 位")
+    @Size(min = 8, max = 32, message = "密码长度为 8-32 位")
     private String password;
 
     @NotBlank(message = "确认密码不能为空")

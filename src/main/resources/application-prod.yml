@@ -1,0 +1,14 @@
+# 公网 HTTPS 部署配置示例（V3-05）：
+# 使用 --spring.profiles.active=prod 启动，并确保前面部署 HTTPS（Spring Boot SSL 或可信反向代理）。
+# 启用后会话 Cookie 带 Secure（仅 HTTPS 传输），所有响应输出 HSTS；本地 HTTP 调试请勿启用此 profile。
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+aquames:
+  security:
+    hsts-enabled: true
+    # 若由本机 Nginx 反向代理，可设置环境变量 AQUAMES_TRUSTED_PROXIES=127.0.0.1,::1
+    trusted-proxies: ${AQUAMES_TRUSTED_PROXIES:}

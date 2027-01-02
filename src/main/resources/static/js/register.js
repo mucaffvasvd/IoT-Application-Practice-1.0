@@ -31,9 +31,14 @@
                 showError('请输入用户姓名');
                 return;
             }
-            if (password.length < 6 || password.length > 32) {
+            if (password.length < 8 || password.length > 32) {
                 e.preventDefault();
-                showError('密码长度为 6-32 位');
+                showError('密码长度为 8-32 位');
+                return;
+            }
+            if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+                e.preventDefault();
+                showError('密码必须同时包含字母和数字');
                 return;
             }
             if (password !== confirmPassword) {

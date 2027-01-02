@@ -114,12 +114,12 @@
         $('#user-userId').val('');
         $('#user-modal-title').text('新增用户');
         $('#user-password-row').show();
-        $('#user-password').attr('placeholder', '6-32 位').val('');
+        $('#user-password').attr('placeholder', '8-32 位，含字母和数字').val('');
         $('#user-userName').prop('disabled', false).removeAttr('disabled');
         $('#user-status').prop('disabled', false).val('0');
         fillRoles([]);
         $('.user-role-cb').prop('disabled', false);
-        $('#user-role-hint').text('至少选择一个角色；新用户初始密码请使用 6-32 位字符。');
+        $('#user-role-hint').text('至少选择一个角色；新用户初始密码请使用 8-32 位且同时包含字母和数字的强密码。');
         AquaMES.showModal('user-modal');
     }
 
@@ -172,6 +172,10 @@
             AquaMES.toast('请输入初始密码', 'warning');
             return;
         }
+        if (!isEdit && (password.length < 8 || password.length > 32 || !/[A-Za-z]/.test(password) || !/\d/.test(password))) {
+            AquaMES.toast('初始密码须为 8-32 位且同时包含字母和数字', 'warning');
+            return;
+        }
         var roleIds = $('.user-role-cb:checked').map(function () { return Number($(this).val()); }).get();
         if (roleIds.length === 0) {
             AquaMES.toast('请至少选择一个角色，否则用户无法登录', 'warning');
@@ -202,8 +206,17 @@
 
     function resetPassword(userId) {
         var user = state.rows[userId] || {};
-        var pwd = window.prompt('请输入新密码（6-32 位；留空则重置为默认密码 123456）：\n账号：' + (user.userName || userId), '123456');
+        var pwd = window.prompt('请输入新密码（8-32 位，须同时包含字母和数字，不能使用 123456 等常见弱口令）：\n账号：' + (user.userName || userId), '');
         if (pwd === null) {
+            return;
+        }
+        pwd = pwd.trim();
+        if (!pwd) {
+            AquaMES.toast('新密码不能为空', 'warning');
+            return;
+        }
+        if (pwd.length < 8 || pwd.length > 32 || !/[A-Za-z]/.test(pwd) || !/\d/.test(pwd)) {
+            AquaMES.toast('新密码须为 8-32 位且同时包含字母和数字', 'warning');
             return;
         }
         AquaMES.postForm('/api/system/user/resetPwd', { userId: userId, password: pwd }, function () {

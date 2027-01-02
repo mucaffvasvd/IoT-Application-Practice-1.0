@@ -2,12 +2,15 @@ package com.aquames.module.system.controller;
 
 import com.aquames.common.BusinessException;
 import com.aquames.common.Constants;
+import com.aquames.framework.security.ClientIpResolver;
 import com.aquames.framework.security.LoginUser;
+import com.aquames.framework.security.RegisterGuard;
 import com.aquames.framework.security.SecurityUtils;
 import com.aquames.module.system.service.AuthService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -21,9 +24,19 @@ import javax.servlet.http.HttpSession;
 public class AuthController {
 
     private final AuthService authService;
+    private final ClientIpResolver clientIpResolver;
+    private final RegisterGuard registerGuard;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, ClientIpResolver clientIpResolver, RegisterGuard registerGuard) {
         this.authService = authService;
+        this.clientIpResolver = clientIpResolver;
+        this.registerGuard = registerGuard;
+    }
+
+    /** 登录页据此决定是否展示“立即注册”入口（aquames.register.enabled=false 时隐藏） */
+    @ModelAttribute("registerEnabled")
+    public boolean registerEnabled() {
+        return registerGuard.isEnabled();
     }
 
     @GetMapping("/")
@@ -44,7 +57,7 @@ public class AuthController {
                           @RequestParam(value = "password", required = false) String password,
                           HttpServletRequest request, Model model) {
         long start = System.currentTimeMillis();
-        String ip = getClientIp(request);
+        String ip = clientIpResolver.resolve(request);
         try {
             LoginUser user = authService.login(username, password, ip);
             long cost = System.currentTimeMillis() - start;
@@ -74,31 +87,15 @@ public class AuthController {
         return "index";
     }
 
-    @GetMapping("/logout")
+    /**
+     * 退出登录仅接受 POST + CSRF 校验（V3-02），避免 GET/图片链接触发第三方注销。
+     */
+    @PostMapping("/logout")
     public String logout(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null) {
             session.invalidate();
         }
         return "redirect:/login?logout=1";
-    }
-
-    private String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip != null && !ip.trim().isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            int comma = ip.indexOf(',');
-            if (comma > 0) {
-                ip = ip.substring(0, comma);
-            }
-        } else {
-            ip = request.getHeader("X-Real-IP");
-        }
-        if (ip == null || ip.trim().isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
-            ip = "127.0.0.1";
-        }
-        return ip.length() > 64 ? ip.substring(0, 64) : ip;
     }
 }

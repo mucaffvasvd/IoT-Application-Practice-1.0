@@ -1,5 +1,6 @@
 package com.aquames.framework.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,9 @@ public class SecurityHeaderFilter extends OncePerRequestFilter {
             + "form-action 'self'; "
             + "frame-ancestors 'none'";
 
+    @Value("${aquames.security.hsts-enabled:false}")
+    private boolean hstsEnabled;
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -41,6 +45,10 @@ public class SecurityHeaderFilter extends OncePerRequestFilter {
         response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
         response.setHeader("X-XSS-Protection", "0");
         response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        // 公网 HTTPS 部署（application-prod.yml 或 aquames.security.hsts-enabled=true）时输出 HSTS
+        if (hstsEnabled || request.isSecure()) {
+            response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+        }
         chain.doFilter(request, response);
     }
 }

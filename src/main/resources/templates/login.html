@@ -27,6 +27,9 @@
                     <div th:if="${param.registered}" class="alert alert-success py-2 small" role="alert">
                         <i class="bi bi-check-circle me-1"></i>账号注册成功！请等待管理员分配角色权限后再登录。
                     </div>
+                    <div th:if="${param.registerDisabled}" class="alert alert-warning py-2 small" role="alert">
+                        <i class="bi bi-exclamation-triangle me-1"></i>系统暂未开放自助注册，请联系管理员创建账号。
+                    </div>
                     <div th:if="${error}" class="alert alert-danger py-2 small" role="alert">
                         <i class="bi bi-exclamation-circle me-1"></i><span th:text="${error}">错误</span>
                     </div>
@@ -52,7 +55,7 @@
                         <button type="submit" class="btn btn-primary w-100 py-2">登 录</button>
                     </form>
 
-                    <div class="text-center small mt-3">
+                    <div class="text-center small mt-3" th:if="${registerEnabled != false}">
                         <span class="text-muted">还没有账号？</span>
                         <a th:href="@{/register}" class="text-decoration-none">立即注册</a>
                     </div>

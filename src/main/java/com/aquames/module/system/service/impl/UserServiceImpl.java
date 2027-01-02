@@ -3,6 +3,7 @@ package com.aquames.module.system.service.impl;
 import com.aquames.common.BusinessException;
 import com.aquames.common.Constants;
 import com.aquames.common.PageResult;
+import com.aquames.common.PasswordPolicy;
 import com.aquames.framework.security.LoginUser;
 import com.aquames.framework.security.SecurityUtils;
 import com.aquames.module.system.dto.UserQueryDTO;
@@ -31,9 +32,6 @@ import java.util.List;
  */
 @Service
 public class UserServiceImpl implements UserService {
-
-    /** 重置密码未指定时的默认密码 */
-    private static final String DEFAULT_PASSWORD = "123456";
 
     private final SysUserMapper userMapper;
     private final SysUserRoleMapper userRoleMapper;
@@ -83,13 +81,11 @@ public class UserServiceImpl implements UserService {
         if (dto.getOrgId() != null && userMapper.countOrgById(dto.getOrgId()) == 0) {
             throw new BusinessException("所属组织不存在");
         }
-        String rawPassword = dto.getPassword() == null ? "" : dto.getPassword().trim();
+        String rawPassword = dto.getPassword() == null ? "" : dto.getPassword();
         if (rawPassword.isEmpty()) {
             throw new BusinessException("初始密码不能为空");
         }
-        if (rawPassword.length() < 6 || rawPassword.length() > 32) {
-            throw new BusinessException("密码长度为 6-32 位");
-        }
+        PasswordPolicy.validate(rawPassword, userName, "初始密码");
         List<Long> roleIds = normalizeRoleIds(dto.getRoleIds());
 
         LocalDateTime now = LocalDateTime.now();
@@ -167,10 +163,11 @@ public class UserServiceImpl implements UserService {
         if (existing == null) {
             throw new BusinessException("用户不存在");
         }
-        String pwd = newPassword == null || newPassword.trim().isEmpty() ? DEFAULT_PASSWORD : newPassword.trim();
-        if (pwd.length() < 6 || pwd.length() > 32) {
-            throw new BusinessException("密码长度为 6-32 位");
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new BusinessException("新密码不能为空，请输入 8-32 位且同时包含字母和数字的强密码");
         }
+        String pwd = newPassword;
+        PasswordPolicy.validate(pwd, existing.getUserName(), "新密码");
         LocalDateTime now = LocalDateTime.now();
         userMapper.resetPassword(userId, passwordEncoder.encode(pwd), now,
                 SecurityUtils.getCurrentUsername(), now);

@@ -3,6 +3,7 @@ package com.aquames.module.system.aspect;
 import com.aquames.common.BusinessException;
 import com.aquames.common.Constants;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.security.ClientIpResolver;
 import com.aquames.framework.security.LoginUser;
 import com.aquames.framework.security.SecurityUtils;
 import com.aquames.module.system.entity.SysOperLog;
@@ -48,10 +49,13 @@ public class LogAspect {
 
     private final OperLogService operLogService;
     private final ObjectMapper objectMapper;
+    private final ClientIpResolver clientIpResolver;
 
-    public LogAspect(OperLogService operLogService, ObjectMapper objectMapper) {
+    public LogAspect(OperLogService operLogService, ObjectMapper objectMapper,
+                     ClientIpResolver clientIpResolver) {
         this.operLogService = operLogService;
         this.objectMapper = objectMapper;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @Around("@annotation(operLog)")
@@ -97,7 +101,7 @@ public class LogAspect {
         operLogEntity.setOperName(operName);
         operLogEntity.setDeptName(truncate(deptName, 50));
         operLogEntity.setOperUrl(request == null ? null : truncate(request.getRequestURI(), 255));
-        operLogEntity.setOperIp(request == null ? null : getClientIp(request));
+        operLogEntity.setOperIp(request == null ? null : truncate(clientIpResolver.resolve(request), 64));
         operLogEntity.setOperParam(truncate(serializeParams(joinPoint, method), MAX_TEXT_LENGTH));
         operLogEntity.setJsonResult(error == null ? truncate(serializeResult(result), MAX_TEXT_LENGTH) : null);
         operLogEntity.setStatus(error == null ? Constants.LOG_STATUS_SUCCESS : Constants.LOG_STATUS_FAIL);
@@ -174,25 +178,6 @@ public class LogAspect {
             return ((ServletRequestAttributes) attributes).getRequest();
         }
         return null;
-    }
-
-    private String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip != null && !ip.trim().isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            int comma = ip.indexOf(',');
-            if (comma > 0) {
-                ip = ip.substring(0, comma);
-            }
-        } else {
-            ip = request.getHeader("X-Real-IP");
-        }
-        if (ip == null || ip.trim().isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        if ("0:0:0:0:0:0:0:1".equals(ip) || "::1".equals(ip)) {
-            ip = "127.0.0.1";
-        }
-        return truncate(ip, 64);
     }
 
     private String truncate(String value, int maxLength) {
