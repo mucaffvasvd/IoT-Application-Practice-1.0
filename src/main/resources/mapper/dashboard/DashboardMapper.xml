@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.dashboard.mapper.DashboardMapper">
+
+    <select id="selectWorkOrderStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$WorkOrderStatsRow">
+        SELECT COUNT(*) AS totalCount,
+               COALESCE(SUM(CASE WHEN wo_status IN (1, 2) THEN 1 ELSE 0 END), 0) AS producingCount,
+               COALESCE(SUM(CASE WHEN wo_status IN (3, 4) THEN 1 ELSE 0 END), 0) AS completedCount,
+               COALESCE(SUM(CASE WHEN wo_status = 0 THEN 1 ELSE 0 END), 0) AS draftCount,
+               COALESCE(ROUND(AVG(COALESCE(progress_rate, 0)), 2), 0) AS avgProgress
+        FROM v_wo_progress
+    </select>
+
+    <select id="selectReportStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$ReportStatsRow">
+        SELECT COUNT(*) AS reportCount,
+               COALESCE(SUM(total_pieces), 0) AS totalPieces,
+               COALESCE(SUM(good_pieces), 0) AS goodPieces,
+               COALESCE(SUM(defect_pieces), 0) AS defectPieces,
+               COALESCE(ROUND(SUM(good_pieces) / NULLIF(SUM(total_pieces), 0) * 100, 2), 0) AS yieldRate
+        FROM prod_report
+    </select>
+
+    <select id="selectDefectStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$DefectStatsRow">
+        SELECT COALESCE(SUM(CASE WHEN handle_status = 0 THEN 1 ELSE 0 END), 0) AS pendingCount,
+               COUNT(*) AS recordCount,
+               COALESCE(SUM(defect_qty), 0) AS totalQty
+        FROM qms_defect
+    </select>
+
+    <select id="selectAbnormalStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$AbnormalStatsRow">
+        SELECT COALESCE(SUM(CASE WHEN handle_status = 0 THEN 1 ELSE 0 END), 0) AS pendingCount,
+               COALESCE(SUM(CASE WHEN handle_status IN (0, 1) THEN 1 ELSE 0 END), 0) AS openCount,
+               COUNT(*) AS totalCount
+        FROM qms_abnormal_process
+    </select>
+
+    <select id="selectDefectViewStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$DefectViewStatsRow">
+        SELECT COALESCE(SUM(defect_qty_total), 0) AS totalQty,
+               COALESCE(SUM(record_count), 0) AS recordCount,
+               COUNT(DISTINCT wo_id) AS woCount
+        FROM v_defect_summary
+    </select>
+
+    <select id="selectStockStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$StockStatsRow">
+        SELECT COUNT(*) AS materialCount,
+               COALESCE(SUM(CASE WHEN stock_flag = '低于安全库存' THEN 1 ELSE 0 END), 0) AS lowStockCount,
+               COALESCE(SUM(CASE WHEN stock_flag = '正常' THEN 1 ELSE 0 END), 0) AS normalCount
+        FROM v_material_stock
+    </select>
+
+    <select id="selectEquipmentStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$EquipmentStatsRow">
+        SELECT (SELECT COUNT(*) FROM eqm_equipment WHERE status &lt;&gt; 4) AS equipmentCount,
+               (SELECT COUNT(*) FROM eqm_fault_report WHERE status = 0) AS pendingFaultCount,
+               (SELECT COUNT(*) FROM eqm_fault_report WHERE status IN (1, 2)) AS activeFaultCount,
+               (SELECT COUNT(*) FROM eqm_maintenance_plan
+                 WHERE status IN (1, 2) AND next_date &lt;= CURDATE()) AS duePlanCount,
+               (SELECT COUNT(*) FROM eqm_maintenance_plan WHERE status IN (1, 2)) AS activePlanCount
+    </select>
+
+    <select id="selectProcessStats" resultType="com.aquames.module.dashboard.mapper.DashboardMapper$ProcessStatsRow">
+        SELECT (SELECT COUNT(*) FROM prc_process WHERE status = 1) AS processCount,
+               (SELECT COUNT(*) FROM prc_route WHERE status = 1) AS enabledRouteCount,
+               (SELECT COUNT(*) FROM prc_route WHERE status &lt;&gt; 2) AS routeCount,
+               (SELECT COUNT(*) FROM bas_material WHERE status = 1) AS materialCount,
+               (SELECT COUNT(*) FROM bas_bom WHERE status = 1) AS enabledBomCount
+    </select>
+
+    <!-- 最近 7 个有报工记录的生产日（降序取 7 条，服务层反转成正序） -->
+    <select id="selectReportTrend" resultType="com.aquames.module.dashboard.vo.TrendPointVO">
+        SELECT report_date AS date,
+               SUM(total_pieces) AS totalPieces,
+               SUM(good_pieces) AS goodPieces,
+               SUM(defect_pieces) AS defectPieces,
+               ROUND(SUM(good_pieces) / NULLIF(SUM(total_pieces), 0) * 100, 2) AS yieldRate
+        FROM v_emp_yield
+        GROUP BY report_date
+        ORDER BY report_date DESC
+        LIMIT 7
+    </select>
+
+    <select id="selectWoStatusDist" resultType="com.aquames.module.dashboard.vo.NameValueVO">
+        SELECT CASE wo_status
+                   WHEN 0 THEN '草稿'
+                   WHEN 1 THEN '已发布'
+                   WHEN 2 THEN '生产中'
+                   WHEN 3 THEN '已完工'
+                   ELSE '已关闭'
+               END AS name,
+               COUNT(*) AS value
+        FROM v_wo_progress
+        GROUP BY wo_status
+        ORDER BY wo_status ASC
+    </select>
+
+    <select id="selectDefectTypeDist" resultType="com.aquames.module.dashboard.vo.NameValueVO">
+        SELECT defect_type AS name,
+               SUM(defect_qty_total) AS value
+        FROM v_defect_summary
+        GROUP BY defect_type
+        ORDER BY value DESC
+        LIMIT 6
+    </select>
+
+    <select id="selectRecentActivity" resultType="com.aquames.module.dashboard.vo.ActivityVO">
+        SELECT oper_id AS operId,
+               title AS title,
+               oper_name AS operName,
+               oper_url AS operUrl,
+               status AS status,
+               error_msg AS errorMsg,
+               cost_time AS costTime,
+               oper_time AS operTime
+        FROM sys_oper_log
+        ORDER BY oper_time DESC, oper_id DESC
+        LIMIT 8
+    </select>
+
+</mapper>

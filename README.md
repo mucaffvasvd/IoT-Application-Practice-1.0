@@ -1,6 +1,6 @@
 # AquaMES 水产品加工 MES 生产执行管理系统
 
-《物联网应用系统实践2》课程项目（河北工业大学 物联网工程）。本仓库为**代码工程**，对应《项目开发计划书》W06 及之后的开发工作。当前正式发布版本：**v3.1**（AquaMES 3.1.0）。
+《物联网应用系统实践2》课程项目（河北工业大学 物联网工程）。本仓库为**代码工程**，对应《项目开发计划书》W06 及之后的开发工作。当前正式发布版本：**v3.1**（AquaMES 3.1.0）；当前 `dev` 开发版本：**v4.0**（AquaMES 4.0.0，新增角色化生产指挥台、规则预警中心、成品一物一码签名溯源与打印报告）。
 
 ## 1. 当前进度
 
@@ -20,6 +20,7 @@
 - [x] V3.0 正式版（2027-01-02）：在 V2.0 基础上新增公开的账号自助注册页 `/register` 与登录页注册入口；注册账号默认无角色、无法登录，需管理员在用户管理中分配角色后生效；用户管理突出显示“待分配角色”并提供“分配角色”入口；按 7 个角色落实菜单可见范围与读写权限隔离（页面/接口无权限均返回 403）；工程版本升级为 `3.0.0`，发布 GitHub Release `v3.0`
 - [x] V3.0 深度测试整改（2027-01-02，dev）：修复 V3-01～V3-06（工单修改路径 404、GET 注销、伪造 XFF/X-Real-IP、未知 /api 默认错误 JSON、弱口令与 HTTPS/HSTS/Secure Cookie 加固、注册限流/开关/审计日志），并新增单元测试与 57 项 HTTP 验证断言
 - [x] V3.1 正式版（2027-01-02）：整合 V3.0 深度测试整改（V3-01～V3-06）与全部安全加固；工程版本升级为 `3.1.0`，登录页、注册页、侧边栏显示 `AquaMES V3.1`；通过 Maven 全量测试、57 项 V3 修复 HTTP 断言、28 项注册与角色隔离回归、生产配置与注册关闭验证；发布 GitHub Release `v3.1`
+- [x] V4.0 特色功能（2027-01-02，dev）：① 角色化“生产指挥台”首页（KPI 卡片 + ECharts 图表 + 预警待办 + 按权限快捷入口）；② 规则预警中心（库存/工单/质量/设备/账号安全 7 类规则实时计算 + 个人已读/忽略状态）；③ 成品“一物一码”HMAC 签名溯源页 + 本地生成二维码 + 可打印脱敏追溯报告。不新增数据库业务表（保持 36 表 / 5 视图 / 2 触发器），初始化菜单 137 条、角色菜单 292 条（新增 500 预警中心、510 风险预警并授权 7 个角色）；工程版本升级为 `4.0.0`，已通过 22 项 Maven 测试与 133 项 HTTP 回归断言
 
 ### V1.1 深度测试问题整改说明（2027-01-02）
 
@@ -63,6 +64,33 @@
 | V3-06 | 公开 `/register` 无限流、验证码、邮箱验证或开关，可批量注册垃圾账号 | 新增 `RegisterGuard`：`aquames.register.enabled`（`AQUAMES_REGISTER_ENABLED`，默认 `true`）控制注册开关；同一 IP 在 600 秒窗口内最多提交 5 次（`ip-max-per-window`、`window-seconds`），超限锁定 600 秒（`lock-seconds`），返回 HTTP 429 与剩余秒数提示。关闭开关时 `GET/POST /register` 重定向 `/login?registerDisabled=1`，登录页隐藏“立即注册”并提示未开放。注册成功与失败尝试均写入 `sys_oper_log`（标题“用户注册”、含来源 IP、状态、失败原因，不记录密码） |
 
 > V3.0 深度测试整改验证（2027-01-02）：新增单元测试 `PasswordPolicyTest`、`ClientIpResolverTest`、`RegisterGuardTest` 共 15 项全部通过；`test_v3_fixes.py` 57 项 HTTP 断言全部通过（覆盖 V3-01～V3-06 及前端同步检查）；原 `test_register.py` 28 项注册与角色隔离回归全部通过；另以 `--spring.profiles.active=prod --aquames.register.enabled=false` 在 8081 端口启动验证：响应带 HSTS、`JSESSIONID` 带 `Secure`、登录页隐藏注册入口、`GET/POST /register` 均被拦截并跳转提示页。演示种子账号密码仍保持 `123456`，不影响课堂演示登录。上述整改已全部纳入 **V3.1 正式版（AquaMES 3.1.0）**。
+
+### V4.0 特色功能（2027-01-02，dev，AquaMES 4.0.0）
+
+1. **角色化生产指挥台（`/index`，登录即可访问）**
+   - 后端 `/api/dashboard/overview` 完全按当前登录用户权限实时裁剪，前端只渲染服务端返回内容；`admin`、`planner`、`warehouse`、`process`、`operator`、`qc`、`repair` 七类角色分别返回 6 / 5 / 3 / 2 / 3 / 4 / 2 张 KPI 卡片（预警、工单、成品率、低库存、残次、设备待办、工艺基础数据等）。
+   - 图表使用本地 ECharts：最近 7 个有报工记录的生产日报工/成品率趋势（有 `prod:report:list` 等报工或统计读权限即可见）、工单状态分布（`prod:wo:list` / `stat:progress:list`）、残次品类型分布（`qms:defect:list` / `stat:defect:list`）；“最近操作动态”仅 `system:log:list` 可见。
+   - 页面同时展示当前用户可见的未读/高优先级预警前 6 条与“预警中心”入口，以及按权限生成的最多 8 个快捷入口（`admin` 固定 8 项常用管理入口）。
+2. **规则预警中心（`/alert`，`alert:list`，7 个角色均已授权）**
+   - 7 条可解释实时规则，全部复用现有业务表与统计视图，不新增数据库业务表：
+     - 库存低于安全库存（`v_material_stock.stock_flag='低于安全库存'`）；
+     - 工单逾期未完工（`v_wo_progress` 状态 1/2 且计划结束早于当前时间）；
+     - 保养计划到期（`eqm_maintenance_plan` 状态 1/2 且 `next_date <= CURDATE()`）；
+     - 设备故障待派工（`eqm_fault_report.status=0`）；
+     - 残次品待处理（`qms_defect.handle_status=0`）；
+     - 异常工序未关闭（`qms_abnormal_process.handle_status IN (0,1)`）；
+     - 账号登录异常（`sys_oper_log` 近 24 小时同一账号 + 来源 IP 登录失败 ≥ 5 次）。
+   - 预警内容在服务端按当前用户业务读权限过滤（库存需 `stat:stock:list` 或 `inv:batch:query`；工单需 `prod:wo:list` 或 `stat:progress:list`；保养需 `eqm:plan:list` 或 `eqm:repair:list`；故障需 `eqm:fault:list` 或 `eqm:repair:list`；残次需 `qms:defect:list`；异常需 `qms:abnormal:list`；登录异常需 `system:log:list`），当前演示数据下各角色可见预警总数为 admin 12、planner 7、warehouse 7、process 0、operator 1、qc 3、repair 3。
+   - 个人已读（`ACK`）/忽略（`IGNORED`，24 小时自动失效）/恢复未读按“用户 + 预警业务键”独立持久化到本地 JSON 文件（`aquames.alert.state-file`，默认 `data/alert-state.json`，已加入 `.gitignore`；30 天自动清理，读写失败自动降级为进程内存）。`POST /api/alert/ack|ignore|restore` 需 CSRF，并校验该预警对当前用户可见，否则返回业务码 404。
+3. **成品“一物一码”签名溯源与打印报告**
+   - 质量追溯页 `/statistics/trace` 新增第三个页签“成品溯源码”：选择成品生产工单后调用 `GET /api/statistics/trace-code?woNo=...`（`stat:trace:query`）生成签名 token、二维码 URL 与公开追溯链接；`GET /api/statistics/trace-code/qr?woNo=...` 返回 PNG 二维码，`download=true` 带附件下载。
+   - token 采用 `base64url(工单号) + "." + base64url(HMAC-SHA256(工单号) 前 16 字节)`，密钥配置 `aquames.trace.secret`（环境变量 `AQUAMES_TRACE_SECRET`，默认开发串仅用于本地演示，部署前请覆盖）；二维码由 ZXing 3.5.3 纯 Java 本地生成，不访问外部网络。
+   - 公开只读追溯页 `GET /trace/{token}`（已加入 `WebMvcConfig.PUBLIC_PATHS`，无需登录、无写操作）由 `PublicTraceServiceImpl` 组装白名单脱敏数据：产品、批次、工单状态、工艺路线、工序进度、原料/包材批次、报工（不含员工姓名）、工序工位与设备、质量摘要与残次品列表（不含内部备注、责任人和客户信息）；无效或篡改 token 返回 HTTP 404 页面 `trace/invalid`。
+   - 页面适配手机端，提供“打印追溯报告”按钮与 `@media print` 打印样式；从内部页“打印追溯报告”打开 `?print=1` 时自动调起打印对话框，可输出 A4 脱敏追溯报告。
+4. **验证记录（2027-01-02）**
+   - `mvn test`：22 项测试全部通过（原有 16 项 + 新增 `AlertStateStoreTest` 2 项、`TraceCodeServiceTest` 4 项）；`mvn -DskipTests clean package` 成功生成 `target/aquames.jar`（约 39 MB）。
+   - `test_v32.py`：133 项 HTTP 断言全部通过，覆盖 7 个角色登录与首页/预警页 200、各角色 KPI 数量与权限裁剪（非管理员无最近日志、未授权图表为空）、预警统计/状态流转/个人状态隔离/CSRF 拒绝/不可见预警 404、溯源码生成/二维码 PNG 与下载头/公开页免登录 200/打印模式/篡改与随机 token 404/角色接口 403/原追溯接口回归。
+   - 数据库：`sys_menu` 137 条、`sys_role_menu` 292 条（500/510 已授权角色 1～7），表/视图/触发器数量保持 36 / 5 / 2；当前服务已按 V4.0 重启并监听 8080。
 
 ## 2. 开发环境（本机已配置）
 
@@ -149,7 +177,9 @@ AquaMES
 │       ├── production/           W10 生产管理（模拟订单/生产工单/派工/上岗/报工）
 │       ├── quality/              W11 质量管理（残次品记录/违规记录/异常工序）
 │       ├── collection/           W13 数据采集（采集记录查询/手工补录/CSV 回放/Modbus 轮询/解析器/采集配置）
-│       └── statistics/           W14 统计与追溯（YieldController、StatisticsController、TraceController、StatisticsService、StatisticsMapper、DTO/VO）
+│       ├── dashboard/            V4.0 角色化生产指挥台（首页聚合接口、按权限裁剪 KPI/图表/快捷入口/日志）
+│       ├── alert/                V4.0 规则预警中心（实时规则、个人状态 JSON 存储、/alert 页面）
+│       └── statistics/           W14 统计与追溯（YieldController、StatisticsController、TraceController、StatisticsService、StatisticsMapper、DTO/VO）；V4.0 新增 TraceCodeService/PublicTraceService/PublicTraceController（/trace/{token} 与二维码 PNG）
 ├── src/main/resources
 │   ├── application.yml           数据源、MyBatis、PageHelper、Thymeleaf、日志（默认 include collect 配置）
 │   ├── application-collect.yml   数据采集配置（串口/从站映射；aquames.collect.enabled 默认 false 不自动轮询）
@@ -164,8 +194,10 @@ AquaMES
 │       ├── error.html            通用错误页
 │       ├── error/                403.html、404.html
 │       ├── layout/               main.html（head/topbar/scripts 片段）、menu.html（按权限动态菜单）
+│       ├── alert/                V4.0 list.html（风险预警中心）
+│       ├── trace/                V4.0 public.html（公开脱敏追溯/打印页）、invalid.html（无效追溯码 404）
 │       └── system/               user/、role/、menu/、dict/、log/ 列表页
-└── src/test/java/com/aquames     AquaMesApplicationTests（上下文冒烟测试）
+└── src/test/java/com/aquames     AquaMesApplicationTests（上下文冒烟测试）及 V4.0 新增 AlertStateStoreTest、TraceCodeServiceTest
 ```
 
 ## 4. 编码约束（摘自《设计规格说明书》）
@@ -195,3 +227,4 @@ AquaMES
 7. **W13 数据采集实现口径：** 直接使用既有 `col_record` 表、字典（`collect_type`/`collect_source`/`collect_status`/`collect_mode`）与菜单权限（`col:record:list/add/replay`、`col:config:list`），数据库脚本无需改动。解析规则与种子一致：原始值支持 `0x` 十六进制或十进制整数，卡号→十进制卡号（无单位，1~10 位且非零）；重量按 16 位寄存器克数 ÷1000 保留 3 位小数（kg，手工解析值上限 999.999）；盘数→整数（盘，0~999999999）。手工补录（source=3、status=0）只填解析值或原始值均可，两者同填时须一致；工位须为 `org_type=6` 且启用的工位，设备可空但非空时不得停用/报废，从站 1~247、寄存器 0~65535，采集时间缺省当前、不得晚于当前时间+5 分钟，日期时间按严格模式校验。CSV 回放（source=2）支持 UTF-8/GBK（含 BOM）、双引号转义、中英文表头别名与工位/设备按 ID/编码/名称解析，单次最多 1000 条；表头缺工位/类型/原始值（或解析值）列直接拒绝；结构校验失败行跳过计入 failCount，仅原始值解析失败行仍入库 `status=1`（parsed 为空、备注记录“原始值解析失败：…”、计入 parseFailCount 与 errors）；仅解析值列非法按行跳过。Modbus 轮询（source=1）使用 `jSerialComm 2.11.0`，功能码 03 读保持寄存器、CRC16 校验、读取超时 800ms；`application.yml` 默认 `spring.profiles.include: collect` 加载 `application-collect.yml`（COM1/9600/8/1/none，3 个从站映射：card 从站1 工位11 EQ005、weight 从站2 工位12 EQ001、count 从站3 工位17 EQ004），`aquames.collect.enabled=false` 默认只支持页面“立即轮询一次”，开启定时轮询需改为 `true` 或启动参数 `--aquames.collect.enabled=true`，轮询间隔 `poll-interval-ms=2000`。采集配置页“立即轮询一次”复用 `col:config:list` 权限（仅 admin 有配置页权限）；operator 可访问采集记录页并补录/回放，不能访问采集配置。W13 已重置演示库并重启应用验证（`col_record` 种子 5 条，admin `/collection/record`、`/collection/config` 200，operator `/collection/record` 200、`/collection/config` 403）。
 8. **W14 统计与追溯实现口径：** 复用既有 5 个统计视图、菜单与 `sys_role_menu` 授权，数据库脚本无需改动；统计与追溯方法全部只读，不加 `@OperLog`、不写业务表。页面/接口权限严格沿用菜单种子：6400 成品率 `/quality/yield`（`qms:yield:query`，admin/qc），9100 工单进度 `/statistics/wo-progress`（`stat:progress:list`），9200 物料库存 `/statistics/stock`（`stat:stock:list`），9300 订单工单汇总 `/statistics/order-summary`（`stat:order:list`），9400 残次品汇总 `/statistics/defect`（`stat:defect:list`），9500 质量追溯 `/statistics/trace`（`stat:trace:query`），9600 人员绩效 `/statistics/performance`（`stat:performance:list`）；模板路径按菜单 `component`（`quality/yield/list`、`statistics/woProgress/list`、`stock/list`、`orderSummary/list`、`defect/list`、`trace/list`、`performance/list`），ECharts 使用本地 `static/lib/echarts/echarts.min.js`。日期参数为 `yyyy-MM-dd` 字符串，Service 用 `DateTimeFormatter.ofPattern("uuuu-MM-dd")` + `ResolverStyle.STRICT` 严格解析，错误提示“开始日期格式应为 yyyy-MM-dd”/“结束日期格式应为 yyyy-MM-dd”/“开始日期不能晚于结束日期”。成品率查询 `v_emp_yield`，按 `report_date`、`emp_id`、`wo_id` 过滤并按日期/工单/工号排序，返回全量列表不分页；前端汇总卡综合成品率按 `SUM(good)/SUM(total)*100` 保留 2 位（总片数 0 显示 `-`）。工单进度/物料库存/订单工单汇总/残次品汇总分页查询（PageHelper），同时提供 `/summary` 汇总接口，汇总与列表使用同一筛选条件；库存 `stockFlag` 仅接受空/“正常”/“低于安全库存”，其余拒绝；订单汇总 `avg_progress` 无工单时为 null（汇总 `AVG` 忽略 null，无数据时返回 null，前端显示“未下工单”/`-`）；残次品汇总 `recordCount` 为视图 `record_count` 合计（5 条），缺陷类型占比饼图与柱图按当前页明细聚合并明确标注“当前页”。人员绩效以 `bas_employee`（`status=0`）为主表 LEFT JOIN 组织，用相关子查询按 `prod_attendance.on_time`、`prod_report.report_time`、`qms_defect.report_time` 聚合，结束日期按 `< DATE_ADD(endDate, INTERVAL 1 DAY)`；考勤时长已下岗取 `work_hours`，在岗中（`status=0 AND off_time IS NULL`）按 `TIMESTAMPDIFF(SECOND, on_time, IFNULL(off_time, NOW()))/3600` 折算并保留 2 位；`yieldRate=good/total*100`（总片数 0 为 null），汇总整体成品率用总成品片数/总片数而非简单平均；页面与 README 注明仅课程数据分析、不计算工资，不返回 salary/payroll 字段。质量追溯按工单：基本信息 + BOM 物料需求 + `inv_transaction`（`biz_type=2 AND biz_no=woNo`）+ 工序进度 + 报工 + 残次品 + 异常工序 + 违规记录；空工单号提示“请输入工单号”，不存在提示“未找到工单：<工单号>”。按批次：批次基本信息 + 该批次全部库存流水（`operator_id` 左连接 `bas_employee` 取操作人）+ 关联领用工单（`biz_type=2` 流水关联 `prod_work_order`/`prod_order`/成品物料，领用量取 `ABS(qty_change)`）；空/不存在分别提示“请输入批次号”/“未找到批次：<批次号>”。W14 已重置演示库并重启验证（admin 7 个页面与接口均 200，`v_emp_yield` 5 行综合成品率 96.63%，`prod_work_order` 2、`prod_report` 5、`qms_defect` 5、`inv_transaction` 18、`col_record` 5 条种子及 `sys_oper_log` 仅保留登录日志，无统计类操作日志）。
 9. **W16 集成联调与时间精度口径：** 本次 W16 不新增业务功能、不改数据库脚本与接口契约；全量回归沿用既有 W08～W14 断言口径，并补充一条真实 HTTP 端到端链路验证跨模块状态与统计追溯一致性。Java 侧写库并参与先后校验的“当前时间”统一截断到秒（`LocalDateTime.now().withNano(0)`），与 MySQL `DATETIME(0)` 对齐，避免写入时秒级进位造成同秒内后续操作的 `isBefore` 误判；改动范围仅 `MaintenanceServiceImpl`（故障上报/派工/开工/完工/关闭等）与 `AttendanceServiceImpl`（上岗/下岗）。W16 缺陷台账与候选发布检查项见 `docs/W16-integration-and-defect-list.md`；当前无未关闭的产品缺陷。
+10. **V4.0 特色功能口径：** 为保持课程评分基线“36 表 / 5 视图 / 2 触发器”不变，三个特色功能均不新增数据库业务表：预警个人已读/忽略状态落本地 JSON 文件（`data/alert-state.json`，忽略 24 小时自动失效、30 天清理，文件异常降级内存）；指挥台与预警按“服务端按 `LoginUser.hasPerm` 裁剪、前端只渲染返回内容”实现，`/api/dashboard/overview` 仅要求登录，`/alert` 与 `/api/alert/*` 要求 `alert:list`；溯源码使用 HMAC-SHA256 截断 16 字节签名防止枚举，公开 `/trace/{token}` 仅返回 `PublicTraceVO` 白名单字段（不含员工姓名、客户与内部备注），公开路径与登录拦截器/权限拦截器白名单同步放行；`db/08_init_data.sql` 末尾追加 500 预警中心（目录）与 510 风险预警（`alert:list`），并授权角色 1～7。

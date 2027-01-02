@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>追溯码无效 - AquaMES</title>
+    <link rel="icon" th:href="@{/favicon.ico}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/lib/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="aquares-error-page">
+<div class="aq-error-card">
+    <div class="aq-error-code">404</div>
+    <h1 class="h4 fw-bold mb-2">追溯码无效或已失效</h1>
+    <p class="text-muted mb-4">您访问的成品追溯链接未通过签名校验，或对应的生产批次不存在。请重新扫描产品包装上的溯源码，或联系生产企业核实。</p>
+    <a th:href="@{/login}" class="btn btn-primary"><i class="bi bi-box-arrow-in-right me-1"></i>进入 AquaMES 登录页</a>
+</div>
+</body>
+</html>

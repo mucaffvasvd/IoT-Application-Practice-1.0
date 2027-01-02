@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aquames.module.alert.mapper.AlertMapper">
+
+    <!-- 规则 1：可用库存低于安全库存（复用 v_material_stock） -->
+    <select id="selectLowStockRows" resultType="com.aquames.module.alert.mapper.AlertMapper$LowStockRow">
+        SELECT material_id       AS materialId,
+               material_code     AS materialCode,
+               material_name     AS materialName,
+               spec              AS spec,
+               unit              AS unit,
+               safety_stock      AS safetyStock,
+               total_available   AS totalAvailable
+        FROM v_material_stock
+        WHERE stock_flag = '低于安全库存'
+        ORDER BY material_id ASC
+    </select>
+
+    <!-- 规则 2：已发布/生产中工单超过计划结束时间仍未完工（复用 v_wo_progress） -->
+    <select id="selectOverdueWorkOrders" resultType="com.aquames.module.alert.mapper.AlertMapper$OverdueWoRow">
+        SELECT wo_id          AS woId,
+               wo_no          AS woNo,
+               order_no       AS orderNo,
+               product_name   AS productName,
+               plan_qty       AS planQty,
+               finished_qty   AS finishedQty,
+               progress_rate  AS progressRate,
+               wo_status      AS woStatus,
+               plan_end_time  AS planEndTime
+        FROM v_wo_progress
+        WHERE wo_status IN (1, 2)
+          AND plan_end_time &lt; NOW()
+        ORDER BY plan_end_time ASC, wo_id ASC
+    </select>
+
+    <!-- 规则 3：保养计划已到期（启用/已到期且 next_date <= 今天） -->
+    <select id="selectMaintenanceDueRows" resultType="com.aquames.module.alert.mapper.AlertMapper$MaintenanceDueRow">
+        SELECT p.plan_id          AS planId,
+               p.plan_name        AS planName,
+               p.next_date        AS nextDate,
+               p.cycle_days       AS cycleDays,
+               p.status           AS status,
+               e.equipment_code   AS equipmentCode,
+               e.equipment_name   AS equipmentName
+        FROM eqm_maintenance_plan p
+        JOIN eqm_equipment e ON e.equipment_id = p.equipment_id
+        WHERE p.status IN (1, 2)
+          AND p.next_date &lt;= CURDATE()
+        ORDER BY p.next_date ASC, p.plan_id ASC
+    </select>
+
+    <!-- 规则 4：设备故障待派工（status = 0） -->
+    <select id="selectPendingFaultRows" resultType="com.aquames.module.alert.mapper.AlertMapper$PendingFaultRow">
+        SELECT f.fault_id         AS faultId,
+               f.fault_no         AS faultNo,
+               f.fault_desc       AS faultDesc,
+               f.severity         AS severity,
+               f.report_time      AS reportTime,
+               f.status           AS status,
+               e.equipment_code   AS equipmentCode,
+               e.equipment_name   AS equipmentName
+        FROM eqm_fault_report f
+        JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        WHERE f.status = 0
+        ORDER BY f.severity DESC, f.report_time ASC
+    </select>
+
+    <!-- 规则 5：残次品待处理（handle_status = 0） -->
+    <select id="selectPendingDefectRows" resultType="com.aquames.module.alert.mapper.AlertMapper$PendingDefectRow">
+        SELECT d.defect_id       AS defectId,
+               d.defect_no       AS defectNo,
+               d.defect_type     AS defectType,
+               d.defect_qty      AS defectQty,
+               d.handle_method   AS handleMethod,
+               d.handle_status   AS handleStatus,
+               d.report_time     AS reportTime,
+               w.wo_no           AS woNo,
+               p.process_name    AS processName
+        FROM qms_defect d
+        JOIN prod_work_order w ON w.wo_id = d.wo_id
+        JOIN prc_process p ON p.process_id = d.process_id
+        WHERE d.handle_status = 0
+        ORDER BY d.report_time ASC, d.defect_id ASC
+    </select>
+
+    <!-- 规则 6：异常工序未关闭（待处理 / 处理中） -->
+    <select id="selectOpenAbnormalRows" resultType="com.aquames.module.alert.mapper.AlertMapper$OpenAbnormalRow">
+        SELECT a.abnormal_id     AS abnormalId,
+               a.abnormal_type   AS abnormalType,
+               a.abnormal_desc   AS abnormalDesc,
+               a.handle_status   AS handleStatus,
+               a.find_time       AS findTime,
+               w.wo_no           AS woNo,
+               p.process_name    AS processName
+        FROM qms_abnormal_process a
+        JOIN prod_work_order w ON w.wo_id = a.wo_id
+        JOIN prc_process p ON p.process_id = a.process_id
+        WHERE a.handle_status IN (0, 1)
+        ORDER BY a.find_time ASC, a.abnormal_id ASC
+    </select>
+
+    <!-- 规则 7：近 24 小时同一账号 + 来源 IP 登录失败达到阈值 -->
+    <select id="selectLoginFailureRows" resultType="com.aquames.module.alert.mapper.AlertMapper$LoginFailureRow">
+        SELECT oper_name        AS operName,
+               oper_ip          AS operIp,
+               COUNT(*)         AS failCount,
+               MAX(oper_time)   AS lastTime
+        FROM sys_oper_log
+        WHERE title = '用户登录'
+          AND status = 1
+          AND oper_time &gt;= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        GROUP BY oper_name, oper_ip
+        HAVING COUNT(*) &gt;= #{threshold}
+        ORDER BY failCount DESC, lastTime DESC
+    </select>
+
+</mapper>

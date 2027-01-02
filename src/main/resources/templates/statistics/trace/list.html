@@ -9,7 +9,7 @@
         <main class="aquames-content">
             <div class="aq-page-head">
                 <h2 class="aq-page-title"><i class="bi bi-diagram-3 me-1 text-primary"></i>质量追溯</h2>
-                <span class="small text-muted">按工单追溯原料批次、工序、报工与质量记录；按批次追溯来源与领用工单</span>
+                <span class="small text-muted">按工单追溯原料批次、工序、报工与质量记录；按批次追溯来源；生成成品溯源码与可打印追溯报告</span>
             </div>
 
             <div class="aq-card mb-3">
@@ -23,6 +23,11 @@
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="tab-batch" data-bs-toggle="pill" data-bs-target="#pane-batch" type="button" role="tab">
                                 <i class="bi bi-boxes me-1"></i>按批次追溯
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tab-code" data-bs-toggle="pill" data-bs-target="#pane-code" type="button" role="tab">
+                                <i class="bi bi-qr-code me-1"></i>成品溯源码
                             </button>
                         </li>
                     </ul>
@@ -56,6 +61,24 @@
                             <div class="small text-muted mt-2">
                                 <i class="bi bi-info-circle me-1"></i>批次号可在库存批次的“入库流水”中查看，示例：B20261210-001（冻原料鱼，被两张工单先后领用）。
                             </div>
+                        </div>
+                        <div class="tab-pane fade" id="pane-code" role="tabpanel">
+                            <form id="code-form" class="row g-2 align-items-end" onsubmit="return false;">
+                                <div class="col-12 col-md-5 col-lg-4">
+                                    <label class="form-label" for="code-wo-select">选择成品生产工单</label>
+                                    <select class="form-select form-select-sm" id="code-wo-select"><option value="">请选择工单</option></select>
+                                </div>
+                                <div class="col-12 col-md-4 col-lg-4 d-flex gap-2">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btn-gen-code">
+                                        <i class="bi bi-qr-code me-1"></i>生成溯源码
+                                    </button>
+                                    <a class="btn btn-light border btn-sm" href="/statistics/wo-progress"><i class="bi bi-list-task me-1"></i>工单进度统计</a>
+                                </div>
+                            </form>
+                            <div class="small text-muted mt-2">
+                                <i class="bi bi-info-circle me-1"></i>溯源码由 HMAC 签名生成，手机/其他设备扫码或打开公开链接即可查看脱敏追溯报告（无需登录），并支持一键打印。公开页仅展示产品、批次、工序、原料批次、报工与质量摘要，不包含员工、客户与内部备注。
+                            </div>
+                            <div id="trace-code-result" class="mt-3"></div>
                         </div>
                     </div>
                 </div>

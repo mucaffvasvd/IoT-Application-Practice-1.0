@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('风险预警')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-bell me-1 text-danger"></i>风险预警中心</h2>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">规则实时扫描库存、工单、质量、设备与账号安全</span>
+                    <button type="button" class="btn btn-light border btn-sm" id="btn-alert-refresh">
+                        <i class="bi bi-arrow-clockwise me-1"></i>刷新
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6 col-md-4 col-xl">
+                    <div class="aq-kpi-card aq-alert-kpi">
+                        <div class="aq-kpi-label">未解除预警</div>
+                        <div class="aq-kpi-value" id="sum-total">-</div>
+                        <div class="aq-kpi-sub">未读 + 已读，不含已忽略</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl">
+                    <div class="aq-kpi-card aq-alert-kpi tone-danger">
+                        <div class="aq-kpi-label">高优先级</div>
+                        <div class="aq-kpi-value text-danger" id="sum-high">-</div>
+                        <div class="aq-kpi-sub">需尽快关注处理的预警</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl">
+                    <div class="aq-kpi-card aq-alert-kpi tone-warning">
+                        <div class="aq-kpi-label">未读</div>
+                        <div class="aq-kpi-value text-warning" id="sum-unread">-</div>
+                        <div class="aq-kpi-sub">当前账号尚未确认</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl">
+                    <div class="aq-kpi-card aq-alert-kpi tone-success">
+                        <div class="aq-kpi-label">已读</div>
+                        <div class="aq-kpi-value text-success" id="sum-ack">-</div>
+                        <div class="aq-kpi-sub">已确认但仍未解除</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-4 col-xl">
+                    <div class="aq-kpi-card aq-alert-kpi tone-secondary">
+                        <div class="aq-kpi-label">已忽略</div>
+                        <div class="aq-kpi-value text-secondary" id="sum-ignored">-</div>
+                        <div class="aq-kpi-sub">忽略 24 小时后自动恢复</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="aq-card mb-3">
+                <div class="aq-card-body">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="预警状态筛选" id="alert-status-filter">
+                            <button type="button" class="btn btn-primary active" data-status="ALL">全部</button>
+                            <button type="button" class="btn btn-outline-primary" data-status="NEW">未读</button>
+                            <button type="button" class="btn btn-outline-primary" data-status="ACK">已读</button>
+                            <button type="button" class="btn btn-outline-primary" data-status="IGNORED">已忽略</button>
+                        </div>
+                        <select class="form-select form-select-sm aq-alert-type-select" id="alert-type-filter" aria-label="预警类型筛选">
+                            <option value="">全部类型</option>
+                            <option value="STOCK">库存预警</option>
+                            <option value="WORK_ORDER">工单预警</option>
+                            <option value="QUALITY">质量预警</option>
+                            <option value="EQUIPMENT">设备预警</option>
+                            <option value="SECURITY">安全预警</option>
+                        </select>
+                        <span class="small text-muted ms-auto" id="alert-list-meta"></span>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-info-circle me-1"></i>“已读/忽略”仅对当前账号生效，同一账号默认忽略 24 小时；预警在对应业务事项处理完成后会自动解除。
+                    </div>
+                </div>
+            </div>
+
+            <div id="alert-list">
+                <div class="aq-card">
+                    <div class="aq-card-body text-center text-muted py-5">
+                        <i class="bi bi-arrow-repeat me-1"></i>正在扫描预警规则...
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:src="@{/js/alert.js}"></script>
+</body>
+</html>
