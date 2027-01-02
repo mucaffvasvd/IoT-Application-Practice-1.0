@@ -1,6 +1,6 @@
 # AquaMES 水产品加工 MES 生产执行管理系统
 
-《物联网应用系统实践2》课程项目（河北工业大学 物联网工程）。本仓库为**代码工程**，对应《项目开发计划书》W06 及之后的开发工作。当前正式发布版本：**v3.0**（AquaMES 3.0.0）。
+《物联网应用系统实践2》课程项目（河北工业大学 物联网工程）。本仓库为**代码工程**，对应《项目开发计划书》W06 及之后的开发工作。当前正式发布版本：**v3.1**（AquaMES 3.1.0）。
 
 ## 1. 当前进度
 
@@ -19,6 +19,7 @@
 - [x] V2.0 正式版（2027-01-02）：工程版本升级为 `2.0.0`，整合 W06～W16 全部业务模块与 V1.1 深度测试整改，完成编译打包、演示库重置与冒烟验证，发布 GitHub Release `v2.0`
 - [x] V3.0 正式版（2027-01-02）：在 V2.0 基础上新增公开的账号自助注册页 `/register` 与登录页注册入口；注册账号默认无角色、无法登录，需管理员在用户管理中分配角色后生效；用户管理突出显示“待分配角色”并提供“分配角色”入口；按 7 个角色落实菜单可见范围与读写权限隔离（页面/接口无权限均返回 403）；工程版本升级为 `3.0.0`，发布 GitHub Release `v3.0`
 - [x] V3.0 深度测试整改（2027-01-02，dev）：修复 V3-01～V3-06（工单修改路径 404、GET 注销、伪造 XFF/X-Real-IP、未知 /api 默认错误 JSON、弱口令与 HTTPS/HSTS/Secure Cookie 加固、注册限流/开关/审计日志），并新增单元测试与 57 项 HTTP 验证断言
+- [x] V3.1 正式版（2027-01-02）：整合 V3.0 深度测试整改（V3-01～V3-06）与全部安全加固；工程版本升级为 `3.1.0`，登录页、注册页、侧边栏显示 `AquaMES V3.1`；通过 Maven 全量测试、57 项 V3 修复 HTTP 断言、28 项注册与角色隔离回归、生产配置与注册关闭验证；发布 GitHub Release `v3.1`
 
 ### V1.1 深度测试问题整改说明（2027-01-02）
 
@@ -61,7 +62,7 @@
 | V3-05 | 密码最小长度 6 且允许 `123456` 等弱口令；HTTP 部署无 HSTS / Secure Cookie | 新增 `PasswordPolicy`：新密码 8-32 位、必须同时含字母和数字、禁止空白字符/常见弱口令字典/包含登录账号，已接入注册、管理员新增用户、管理员重置密码、个人自助改密；管理员重置密码不再允许留空或默认 `123456`；所有前端密码提示与校验同步。新增 `application-prod.yml`：`prod` profile 开启 `server.servlet.session.cookie.secure=true` 与 `aquames.security.hsts-enabled=true`，HTTPS 请求或开启开关时 `SecurityHeaderFilter` 输出 `Strict-Transport-Security: max-age=31536000; includeSubDomains`；本地 HTTP 默认不启用 Secure/HSTS，避免影响本机调试 |
 | V3-06 | 公开 `/register` 无限流、验证码、邮箱验证或开关，可批量注册垃圾账号 | 新增 `RegisterGuard`：`aquames.register.enabled`（`AQUAMES_REGISTER_ENABLED`，默认 `true`）控制注册开关；同一 IP 在 600 秒窗口内最多提交 5 次（`ip-max-per-window`、`window-seconds`），超限锁定 600 秒（`lock-seconds`），返回 HTTP 429 与剩余秒数提示。关闭开关时 `GET/POST /register` 重定向 `/login?registerDisabled=1`，登录页隐藏“立即注册”并提示未开放。注册成功与失败尝试均写入 `sys_oper_log`（标题“用户注册”、含来源 IP、状态、失败原因，不记录密码） |
 
-> V3.0 深度测试整改验证（2027-01-02）：新增单元测试 `PasswordPolicyTest`、`ClientIpResolverTest`、`RegisterGuardTest` 共 15 项全部通过；`test_v3_fixes.py` 57 项 HTTP 断言全部通过（覆盖 V3-01～V3-06 及前端同步检查）；原 `test_register.py` 28 项注册与角色隔离回归全部通过；另以 `--spring.profiles.active=prod --aquames.register.enabled=false` 在 8081 端口启动验证：响应带 HSTS、`JSESSIONID` 带 `Secure`、登录页隐藏注册入口、`GET/POST /register` 均被拦截并跳转提示页。演示种子账号密码仍保持 `123456`，不影响课堂演示登录。
+> V3.0 深度测试整改验证（2027-01-02）：新增单元测试 `PasswordPolicyTest`、`ClientIpResolverTest`、`RegisterGuardTest` 共 15 项全部通过；`test_v3_fixes.py` 57 项 HTTP 断言全部通过（覆盖 V3-01～V3-06 及前端同步检查）；原 `test_register.py` 28 项注册与角色隔离回归全部通过；另以 `--spring.profiles.active=prod --aquames.register.enabled=false` 在 8081 端口启动验证：响应带 HSTS、`JSESSIONID` 带 `Secure`、登录页隐藏注册入口、`GET/POST /register` 均被拦截并跳转提示页。演示种子账号密码仍保持 `123456`，不影响课堂演示登录。上述整改已全部纳入 **V3.1 正式版（AquaMES 3.1.0）**。
 
 ## 2. 开发环境（本机已配置）
 

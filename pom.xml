@@ -13,7 +13,7 @@
 
     <groupId>com.aquames</groupId>
     <artifactId>aquames</artifactId>
-    <version>3.0.0</version>
+    <version>3.1.0</version>
     <packaging>jar</packaging>
     <name>AquaMES</name>
     <description>AquaMES 水产品加工 MES 生产执行管理系统</description>
