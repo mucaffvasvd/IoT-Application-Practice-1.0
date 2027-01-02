@@ -3,6 +3,8 @@ package com.aquames.module.base.controller;
 import com.aquames.common.Constants;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.common.OptionSanitizer;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.base.dto.OrgQueryDTO;
 import com.aquames.module.base.dto.OrgSaveDTO;
@@ -48,9 +50,19 @@ public class OrganizationController {
     }
 
     @GetMapping("/api/base/org/options")
+    @RequiresAnyPerm({"base:org:list", "base:employee:list", "base:station:list",
+            "eqm:equipment:list", "eqm:equipment:add", "eqm:equipment:edit",
+            "prc:processStation:list", "prc:processStation:add", "prc:processStation:edit",
+            "prod:attendance:list", "qms:violation:list", "qms:violation:add",
+            "col:record:list", "col:record:add", "col:record:replay",
+            "stat:performance:list", "stat:progress:list"})
     @ResponseBody
     public Result<List<BasOrganization>> options() {
-        return Result.success(orgService.options());
+        List<BasOrganization> list = orgService.options();
+        for (BasOrganization org : list) {
+            OptionSanitizer.organization(org);
+        }
+        return Result.success(list);
     }
 
     @GetMapping("/api/base/org/{orgId}")

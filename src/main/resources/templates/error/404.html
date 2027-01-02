@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>404 页面不存在 - AquaMES</title>
+    <link rel="icon" th:href="@{/favicon.ico}">
     <link rel="stylesheet" th:href="@{/lib/bootstrap/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/lib/bootstrap-icons/bootstrap-icons.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
@@ -11,8 +12,8 @@
 <body class="aquares-error-page">
 <div class="aq-error-card">
     <div class="aq-error-code">404</div>
-    <h1 class="h4 fw-bold mb-2">页面不存在或模块尚未开放</h1>
-    <p class="text-muted mb-4">您访问的页面不存在；若该菜单属于后续业务模块，将按 W08～W14 迭代逐步开放。</p>
+    <h1 class="h4 fw-bold mb-2">页面不存在</h1>
+    <p class="text-muted mb-4">您访问的页面不存在或已被移除，请从左侧菜单重新进入对应功能模块。</p>
     <a th:href="@{/index}" class="btn btn-primary"><i class="bi bi-house me-1"></i>返回工作台</a>
 </div>
 </body>

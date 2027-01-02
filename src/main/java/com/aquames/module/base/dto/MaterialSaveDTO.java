@@ -32,7 +32,7 @@ public class MaterialSaveDTO implements Serializable {
 
     @NotNull(message = "物料类型不能为空")
     @Min(value = 1, message = "物料类型非法")
-    @Max(value = 4, message = "物料类型非法")
+    @Max(value = 5, message = "物料类型非法（1 成品 / 2 半成品 / 3 原料 / 4 包材 / 5 备件）")
     private Integer materialType;
 
     @Size(max = 100, message = "规格不能超过 100 个字符")

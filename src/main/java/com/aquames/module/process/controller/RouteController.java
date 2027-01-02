@@ -4,6 +4,7 @@ import com.aquames.common.Constants;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.process.dto.RouteProcessQueryDTO;
 import com.aquames.module.process.dto.RouteProcessSaveDTO;
@@ -53,6 +54,9 @@ public class RouteController {
     }
 
     @GetMapping("/api/process/route/options")
+    @RequiresAnyPerm({"prc:route:list", "prc:route:add", "prc:route:edit",
+            "prc:routeProcess:list", "prc:routeProcess:add", "prc:routeProcess:edit",
+            "prod:wo:list", "prod:wo:add", "prod:wo:edit"})
     @ResponseBody
     public Result<List<RouteVO>> routeOptions(@RequestParam(value = "status", required = false) Integer status) {
         return Result.success(routeService.options(status));

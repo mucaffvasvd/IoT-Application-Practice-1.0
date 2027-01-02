@@ -152,6 +152,7 @@ CREATE TABLE `eqm_maintenance_record` (
   `update_by` VARCHAR(32) NULL DEFAULT NULL COMMENT '更新人',
   `update_time` DATETIME NULL DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`record_id`),
+  UNIQUE KEY `uk_eqm_mrec_plan_date` (`plan_id`, `done_date`),
   KEY `idx_eqm_mrec_plan` (`plan_id`),
   KEY `idx_eqm_mrec_equip` (`equipment_id`),
   CONSTRAINT `fk_eqm_maintenance_record_plan_id` FOREIGN KEY (`plan_id`) REFERENCES `eqm_maintenance_plan` (`plan_id`),

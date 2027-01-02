@@ -202,8 +202,14 @@
     function recalcNextDate() {
         var last = $('#plan-lastDate').val();
         var cycle = parseInt($('#plan-cycleDays').val(), 10);
-        if (last && cycle > 0) {
+        if (!cycle || cycle <= 0) {
+            return;
+        }
+        if (last) {
             $('#plan-nextDate').val(addDays(last, cycle));
+        } else {
+            // 未填写上次保养日期时，后端按“今天 + 周期”推导，前端同步重算
+            $('#plan-nextDate').val(addDays(todayStr(), cycle));
         }
     }
 
@@ -221,7 +227,17 @@
             AquaMES.toast('下次保养日期必须等于上次保养日期加保养周期（' + addDays(lastDate, cycleDays) + '）', 'warning');
             return;
         }
-        if (!lastDate && !nextDate) { AquaMES.toast('请选择下次保养日期', 'warning'); return; }
+        if (!lastDate) {
+            var expectedNext = addDays(todayStr(), cycleDays);
+            if (!nextDate) {
+                AquaMES.toast('请选择下次保养日期', 'warning');
+                return;
+            }
+            if (nextDate !== expectedNext) {
+                AquaMES.toast('未填写上次保养日期时，下次保养日期必须为今天加保养周期（' + expectedNext + '）', 'warning');
+                return;
+            }
+        }
         var dto = {
             planId: isEdit ? state.editing.planId : null,
             equipmentId: Number(equipmentId),
@@ -282,9 +298,16 @@
             cost: costText === '' ? null : Number(costText),
             remark: $('#plan-execute-remark').val().trim()
         };
+        var cycleStart = state.executing && state.executing.lastDate
+            ? state.executing.lastDate
+            : (state.executing && state.executing.nextDate && state.executing.cycleDays
+                ? addDays(state.executing.nextDate, -state.executing.cycleDays) : '');
+        var isBackfill = !!cycleStart && doneDate < cycleStart;
         AquaMES.postJson('/api/equipment/plan/execute', dto, function () {
             AquaMES.hideModal('plan-execute-modal');
-            AquaMES.toast('保养执行成功，已生成保养记录', 'success');
+            AquaMES.toast(isBackfill
+                ? '历史保养已补录，已生成保养记录，当前计划排程保持不变'
+                : '保养执行成功，已生成保养记录', 'success');
             loadList();
             loadDueAlert();
         });

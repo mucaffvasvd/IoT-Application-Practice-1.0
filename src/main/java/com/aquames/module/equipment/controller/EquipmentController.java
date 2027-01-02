@@ -1,9 +1,11 @@
 package com.aquames.module.equipment.controller;
 
 import com.aquames.common.Constants;
+import com.aquames.common.OptionSanitizer;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.equipment.dto.EquipmentQueryDTO;
 import com.aquames.module.equipment.dto.EquipmentSaveDTO;
@@ -49,9 +51,18 @@ public class EquipmentController {
     }
 
     @GetMapping("/api/equipment/equipment/options")
+    @RequiresAnyPerm({"eqm:equipment:list", "eqm:equipment:add", "eqm:equipment:edit",
+            "eqm:plan:list", "eqm:plan:add", "eqm:plan:edit",
+            "eqm:fault:list", "eqm:fault:add",
+            "prc:processStation:list", "prc:processStation:add", "prc:processStation:edit",
+            "col:record:list", "col:record:add", "col:record:replay"})
     @ResponseBody
     public Result<List<EqmEquipment>> options(@RequestParam(value = "status", required = false) Integer status) {
-        return Result.success(equipmentService.options(status));
+        List<EqmEquipment> list = equipmentService.options(status);
+        for (EqmEquipment equipment : list) {
+            OptionSanitizer.equipment(equipment);
+        }
+        return Result.success(list);
     }
 
     @GetMapping("/api/equipment/equipment/{equipmentId}")

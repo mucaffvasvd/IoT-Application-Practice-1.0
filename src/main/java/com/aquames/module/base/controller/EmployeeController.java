@@ -1,9 +1,11 @@
 package com.aquames.module.base.controller;
 
 import com.aquames.common.Constants;
+import com.aquames.common.OptionSanitizer;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.base.dto.EmployeeQueryDTO;
 import com.aquames.module.base.dto.EmployeeSaveDTO;
@@ -49,9 +51,19 @@ public class EmployeeController {
     }
 
     @GetMapping("/api/base/employee/options")
+    @RequiresAnyPerm({"base:employee:list", "base:station:list", "base:station:add", "base:station:edit",
+            "eqm:plan:list", "eqm:fault:list", "eqm:fault:add",
+            "prod:attendance:list", "prod:attendance:add", "prod:attendance:edit",
+            "qms:defect:list", "qms:defect:add", "qms:defect:handle",
+            "qms:abnormal:list", "qms:abnormal:add", "qms:violation:list", "qms:violation:add",
+            "qms:yield:query"})
     @ResponseBody
     public Result<List<BasEmployee>> options() {
-        return Result.success(employeeService.options());
+        List<BasEmployee> list = employeeService.options();
+        for (BasEmployee employee : list) {
+            OptionSanitizer.employee(employee);
+        }
+        return Result.success(list);
     }
 
     @GetMapping("/api/base/employee/{empId}")

@@ -13,6 +13,12 @@ public class Result<T> implements Serializable {
     private static final long serialVersionUID = 1L;
 
     public static final int CODE_SUCCESS = 200;
+    public static final int CODE_BAD_REQUEST = 400;
+    public static final int CODE_UNAUTHORIZED = 401;
+    public static final int CODE_FORBIDDEN = 403;
+    public static final int CODE_NOT_FOUND = 404;
+    public static final int CODE_CONFLICT = 409;
+    public static final int CODE_TOO_MANY_REQUESTS = 429;
     public static final int CODE_FAIL = 500;
 
     private int code;

@@ -220,6 +220,25 @@
         });
     }
 
+    var sparePartsLoaded = false;
+
+    function loadSpareParts(cb) {
+        if (sparePartsLoaded) {
+            if (cb) { cb(); }
+            return;
+        }
+        AquaMES.get('/api/equipment/spare-part/options', {}, function (list) {
+            var html = '';
+            $.each(list || [], function (i, p) {
+                var label = p.materialName + (p.spec ? '（' + p.spec + '）' : '') + ' - ' + p.materialCode;
+                html += '<option value="' + AquaMES.escapeHtml(label) + '"></option>';
+            });
+            $('#spare-parts-list').html(html);
+            sparePartsLoaded = true;
+            if (cb) { cb(); }
+        });
+    }
+
     function openFinish(repairId) {
         var r = state.rows[repairId];
         if (!r) { return; }
@@ -232,6 +251,7 @@
         );
         $('#finish-repairResult').val('已修复');
         $('#finish-remark').val(r.remark || '');
+        loadSpareParts();
         AquaMES.showModal('finish-modal');
     }
 
@@ -312,6 +332,9 @@
         });
         AquaMES.loadDict('fault_status', function () {});
         AquaMES.loadDict('severity', function () {});
+        if (window.AQ_PERMS && window.AQ_PERMS.finish) {
+            loadSpareParts();
+        }
 
         $('#btn-search').on('click', function () { loadList(1); });
         $('#btn-reset').on('click', function () {

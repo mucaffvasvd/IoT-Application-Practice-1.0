@@ -70,6 +70,17 @@
         ORDER BY f.report_time ASC, f.fault_id ASC
     </select>
 
+    <select id="selectRecentByEquipment" resultType="com.aquames.module.equipment.vo.FaultVO">
+        SELECT <include refid="faultVoColumns"/>
+        FROM eqm_fault_report f
+        INNER JOIN eqm_equipment e ON e.equipment_id = f.equipment_id
+        LEFT JOIN bas_organization o ON o.org_id = e.org_id
+        LEFT JOIN bas_employee rep ON rep.emp_id = f.reporter_id
+        WHERE f.equipment_id = #{equipmentId}
+        ORDER BY f.report_time DESC, f.fault_id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="countActiveByEquipment" resultType="int">
         SELECT COUNT(*) FROM eqm_fault_report
         WHERE equipment_id = #{equipmentId}

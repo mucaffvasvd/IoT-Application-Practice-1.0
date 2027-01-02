@@ -4,6 +4,7 @@ import com.aquames.common.Constants;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.production.dto.OrderQueryDTO;
 import com.aquames.module.production.dto.OrderSaveDTO;
@@ -50,6 +51,8 @@ public class OrderController {
     }
 
     @GetMapping("/api/production/order/options")
+    @RequiresAnyPerm({"prod:order:list", "prod:order:add", "prod:order:edit",
+            "prod:wo:list", "prod:wo:add", "prod:wo:edit"})
     @ResponseBody
     public Result<List<OrderVO>> options() {
         return Result.success(orderService.options());

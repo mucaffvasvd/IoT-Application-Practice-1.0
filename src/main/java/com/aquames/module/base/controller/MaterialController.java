@@ -4,6 +4,8 @@ import com.aquames.common.Constants;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.common.OptionSanitizer;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.base.dto.MaterialQueryDTO;
 import com.aquames.module.base.dto.MaterialSaveDTO;
@@ -48,10 +50,18 @@ public class MaterialController {
     }
 
     @GetMapping("/api/base/material/options")
+    @RequiresAnyPerm({"base:material:list", "base:bom:list", "base:bom:add", "base:bom:edit",
+            "inv:batch:query", "inv:batch:add", "inv:batch:edit",
+            "prc:route:list", "prc:route:add", "prc:route:edit",
+            "prod:order:list", "prod:order:add", "prod:order:edit"})
     @ResponseBody
     public Result<List<BasMaterial>> options(@RequestParam(value = "materialType", required = false) Integer materialType,
                                              @RequestParam(value = "status", required = false) Integer status) {
-        return Result.success(materialService.options(materialType, status));
+        List<BasMaterial> list = materialService.options(materialType, status);
+        for (BasMaterial material : list) {
+            OptionSanitizer.material(material);
+        }
+        return Result.success(list);
     }
 
     @GetMapping("/api/base/material/{materialId}")

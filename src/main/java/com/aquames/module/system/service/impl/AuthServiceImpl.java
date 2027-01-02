@@ -2,6 +2,7 @@ package com.aquames.module.system.service.impl;
 
 import com.aquames.common.BusinessException;
 import com.aquames.common.Constants;
+import com.aquames.framework.security.LoginAttemptService;
 import com.aquames.framework.security.LoginUser;
 import com.aquames.module.system.entity.SysOperLog;
 import com.aquames.module.system.entity.SysRole;
@@ -38,16 +39,19 @@ public class AuthServiceImpl implements AuthService {
     private final MenuService menuService;
     private final OperLogService operLogService;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final LoginAttemptService loginAttemptService;
 
     public AuthServiceImpl(SysUserMapper userMapper, SysRoleMapper roleMapper, SysMenuMapper menuMapper,
                            MenuService menuService, OperLogService operLogService,
-                           BCryptPasswordEncoder passwordEncoder) {
+                           BCryptPasswordEncoder passwordEncoder,
+                           LoginAttemptService loginAttemptService) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.menuMapper = menuMapper;
         this.menuService = menuService;
         this.operLogService = operLogService;
         this.passwordEncoder = passwordEncoder;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @Override
@@ -56,9 +60,12 @@ public class AuthServiceImpl implements AuthService {
             throw new BusinessException("请输入登录账号和密码");
         }
         String loginName = username.trim();
+        // 账号或 IP 处于临时锁定期时直接拒绝，不再校验密码
+        loginAttemptService.checkBlocked(loginName, loginIp);
         SysUser user = userMapper.selectByUserName(loginName);
-        // 账号不存在与密码错误返回同一提示，避免账号枚举
+        // 账号不存在与密码错误返回同一提示，避免账号枚举；失败计数达到阈值时抛出 429 锁定提示
         if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
+            loginAttemptService.recordFailure(loginName, loginIp);
             throw new BusinessException("账号或密码错误");
         }
         if (user.getStatus() != null && user.getStatus() == Constants.STATUS_DISABLED) {
@@ -100,6 +107,7 @@ public class AuthServiceImpl implements AuthService {
             // 最近登录信息回写失败不影响登录
             log.warn("更新用户最近登录信息失败: userId={}, {}", user.getUserId(), e.getMessage());
         }
+        loginAttemptService.reset(loginName, loginIp);
         return loginUser;
     }
 

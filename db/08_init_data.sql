@@ -889,6 +889,32 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 (1, '工单发布', 5, 'com.aquames.module.production.controller.WorkOrderController.publish', 'POST', 'planner', '鱼片加工车间', '/production/work-order/1/publish', '127.0.0.1', '{"woId":1}', '{"code":200,"msg":"操作成功"}', 0, NULL, '2026-12-20 08:05:00', 86, 'init', '2026-12-30 08:00:00', NULL, NULL);
 
 -- ============================================================
+-- V1.1 安全加固与功能补齐（D-12）：备件目录 / 故障诊断菜单、字典与种子数据
+-- 说明：复用 bas_material（material_type=5 备件）与现有菜单表，不新增业务表。
+-- ============================================================
+INSERT INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `is_default`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+(5, '备件', '5', 'material_type', 'text-bg-dark', '0', 0, '备件目录专用物料类型（设备管理-备件目录）', 'init', '2027-01-02 08:00:00', NULL, NULL);
+
+INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `perms`, `icon`, `visible`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+(7600, '备件目录', 7000, 6, '/equipment/spare-part', 'equipment/sparePart/list', 'C', 'eqm:spare:list', 'bi-box-seam', '0', '0', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(7601, '备件新增', 7600, 1, NULL, NULL, 'F', 'eqm:spare:add', NULL, '0', '0', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(7602, '备件修改', 7600, 2, NULL, NULL, 'F', 'eqm:spare:edit', NULL, '0', '0', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(7603, '备件删除', 7600, 3, NULL, NULL, 'F', 'eqm:spare:delete', NULL, '0', '0', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(7700, '故障诊断', 7000, 7, '/equipment/diagnosis', 'equipment/diagnosis/list', 'C', 'eqm:diagnosis:list', 'bi-activity', '0', '0', 'init', '2027-01-02 08:00:00', NULL, NULL);
+
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
+(1, 7600), (1, 7601), (1, 7602), (1, 7603), (1, 7700),
+(3, 7600), (3, 7601), (3, 7602), (3, 7603),
+(5, 7700),
+(7, 7600), (7, 7601), (7, 7602), (7, 7603), (7, 7700);
+
+INSERT INTO `bas_material` (`material_id`, `material_code`, `material_name`, `material_type`, `spec`, `unit`, `shelf_life_days`, `safety_stock`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+(7, 'SP001', '称重传感器', 5, 'MT1260-100kg 不锈钢', '只', NULL, '2.0000', 1, '电子秤维修备件', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(8, 'SP002', '色带/碳带', 5, '110mm×300m 蜡基', '卷', NULL, '5.0000', 1, '条码打印机耗材', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(9, 'SP003', 'USB 数据线', 5, '1.5m 屏蔽型', '根', NULL, '10.0000', 1, '读卡器/扫码枪/PAD 通用', 'init', '2027-01-02 08:00:00', NULL, NULL),
+(10, 'SP004', '电源适配器', 5, '12V/3A 原装规格', '个', NULL, '3.0000', 1, 'PAD/采集网关供电', 'init', '2027-01-02 08:00:00', NULL, NULL);
+
+-- ============================================================
 -- 初始化完成。可用以下语句核对：
 --   SELECT COUNT(*) FROM sys_menu;  SELECT COUNT(*) FROM sys_role_menu;
 --   SELECT * FROM v_material_stock;  SELECT * FROM v_wo_progress;  SELECT * FROM v_emp_yield;

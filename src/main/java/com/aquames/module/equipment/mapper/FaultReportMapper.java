@@ -24,6 +24,9 @@ public interface FaultReportMapper {
     /** 待派工故障（status=0），按上报时间正序 */
     List<FaultVO> selectPendingFaults();
 
+    /** 同一设备最近 N 条历史故障，用于故障诊断参考 */
+    List<FaultVO> selectRecentByEquipment(@Param("equipmentId") Long equipmentId, @Param("limit") int limit);
+
     /** 同一设备处理中（0 待派工 / 1 已派工 / 2 维修中）的故障单数量 */
     int countActiveByEquipment(@Param("equipmentId") Long equipmentId);
 

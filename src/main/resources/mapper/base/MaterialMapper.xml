@@ -42,9 +42,14 @@
         SELECT material_id, material_code, material_name, material_type, spec, unit, status
         FROM bas_material
         <where>
-            <if test="materialType != null">
-                AND material_type = #{materialType}
-            </if>
+            <choose>
+                <when test="materialType != null">
+                    AND material_type = #{materialType}
+                </when>
+                <otherwise>
+                    AND material_type &lt;&gt; 5
+                </otherwise>
+            </choose>
             <if test="status != null">
                 AND status = #{status}
             </if>

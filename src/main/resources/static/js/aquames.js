@@ -2,6 +2,18 @@
 window.AquaMES = (function ($) {
     'use strict';
 
+    // 为所有同源 AJAX 写请求自动附加 CSRF 请求头（页面 head 中输出 meta[name="_csrf"]）
+    $(document).ajaxSend(function (event, xhr, settings) {
+        var method = (settings.type || 'GET').toUpperCase();
+        if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS' || settings.crossDomain) {
+            return;
+        }
+        var token = $('meta[name="_csrf"]').attr('content');
+        if (token) {
+            xhr.setRequestHeader('X-CSRF-TOKEN', token);
+        }
+    });
+
     function ensureToastContainer() {
         var $c = $('#aq-toast-container');
         if ($c.length === 0) {

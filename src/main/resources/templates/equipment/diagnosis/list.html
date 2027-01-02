@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/main :: head('故障诊断')}"></head>
+<body>
+<div class="aquames-shell">
+    <aside th:replace="~{layout/menu :: menu}"></aside>
+    <div class="aquames-main">
+        <header th:replace="~{layout/main :: topbar}"></header>
+        <main class="aquames-content">
+            <div class="aq-page-head">
+                <h2 class="aq-page-title"><i class="bi bi-activity me-1 text-primary"></i>故障诊断辅助</h2>
+            </div>
+
+            <div class="alert alert-light border small">
+                <i class="bi bi-info-circle me-1 text-primary"></i>
+                本模块基于设备类型与故障关键词进行规则推理，输出可能原因、现场排查步骤、建议备件及同设备历史故障；诊断结果仅作现场排查辅助，不能替代专业检修，涉及漏电/冒烟/起火等隐患请先断电并上报安全负责人。
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-5">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body">
+                            <div class="fw-semibold mb-3"><i class="bi bi-clipboard2-pulse me-1 text-primary"></i>故障现象</div>
+                            <form id="diagnosis-form" onsubmit="return false;">
+                                <div class="mb-3">
+                                    <label class="form-label aq-form-label aq-required" for="diag-equipmentId">故障设备</label>
+                                    <select class="form-select" id="diag-equipmentId"></select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label aq-form-label aq-required" for="diag-severity">紧急程度</label>
+                                    <select class="form-select" id="diag-severity">
+                                        <option value="1">一般</option>
+                                        <option value="2" selected>重要</option>
+                                        <option value="3">紧急</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label aq-form-label aq-required" for="diag-desc">故障现象描述</label>
+                                    <textarea class="form-control" id="diag-desc" rows="5" maxlength="500"
+                                              placeholder="请描述设备现象、出现时机与已做的处理，如：电子秤空秤显示 0.32kg，称重数值漂移"></textarea>
+                                    <div class="form-text"><span id="diag-desc-count">0</span>/500</div>
+                                </div>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <button type="button" class="btn btn-primary btn-sm" id="btn-analyze">
+                                        <i class="bi bi-search me-1"></i>开始诊断
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success btn-sm d-none" id="btn-report-fault" th:if="${loginUser.hasPerm('eqm:fault:add')}">
+                                        <i class="bi bi-exclamation-diamond me-1"></i>按诊断结果上报故障单
+                                    </button>
+                                </div>
+                                <div class="small text-muted mt-2" id="diag-report-tip"></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="aq-card h-100">
+                        <div class="aq-card-body" id="diag-result">
+                            <div class="text-center text-muted py-5">
+                                <i class="bi bi-activity fs-1 d-block mb-2 opacity-50"></i>
+                                请选择设备并描述故障现象后点击“开始诊断”
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<th:block th:replace="~{layout/main :: scripts}"></th:block>
+<script th:inline="javascript">
+    window.AQ_PERMS = {
+        reportFault: /*[[${loginUser.hasPerm('eqm:fault:add')}]]*/ false
+    };
+</script>
+<script th:src="@{/js/equipment/diagnosis.js}"></script>
+</body>
+</html>

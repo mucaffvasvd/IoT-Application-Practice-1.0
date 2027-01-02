@@ -49,6 +49,8 @@ public class AuthController {
             LoginUser user = authService.login(username, password, ip);
             long cost = System.currentTimeMillis() - start;
             authService.recordLoginLog(username, user.getOrgName(), true, null, ip, cost);
+            // 登录成功后更换会话 ID，保留 CSRF Token，防止会话固定攻击
+            request.changeSessionId();
             HttpSession session = request.getSession();
             session.setAttribute(Constants.SESSION_USER, user);
             session.setAttribute(Constants.SESSION_MENUS, authService.loadMenus(user.getUserId()));

@@ -87,6 +87,13 @@
         WHERE user_id = #{userId}
     </update>
 
+    <update id="updateProfile">
+        UPDATE sys_user
+        SET nick_name = #{nickName}, phone = #{phone}, email = #{email},
+            update_by = #{updateBy}, update_time = #{updateTime}
+        WHERE user_id = #{userId}
+    </update>
+
     <update id="updateLoginInfo">
         UPDATE sys_user
         SET login_ip = #{loginIp}, login_time = #{loginTime}

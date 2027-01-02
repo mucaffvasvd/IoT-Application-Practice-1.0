@@ -4,6 +4,7 @@ import com.aquames.common.Constants;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.base.dto.BomQueryDTO;
 import com.aquames.module.base.dto.BomSaveDTO;
@@ -47,6 +48,7 @@ public class BomController {
     }
 
     @GetMapping("/api/base/bom/options")
+    @RequiresAnyPerm({"base:bom:list", "prod:wo:list", "prod:wo:add", "prod:wo:edit"})
     @ResponseBody
     public Result<java.util.List<BomVO>> options(@RequestParam(value = "productId", required = false) Long productId,
                                                  @RequestParam(value = "status", required = false) Integer status) {

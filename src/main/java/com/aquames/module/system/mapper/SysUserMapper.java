@@ -35,6 +35,10 @@ public interface SysUserMapper {
                       @Param("pwdUpdateTime") LocalDateTime pwdUpdateTime,
                       @Param("updateBy") String updateBy, @Param("updateTime") LocalDateTime updateTime);
 
+    int updateProfile(@Param("userId") Long userId, @Param("nickName") String nickName,
+                      @Param("phone") String phone, @Param("email") String email,
+                      @Param("updateBy") String updateBy, @Param("updateTime") LocalDateTime updateTime);
+
     int updateLoginInfo(@Param("userId") Long userId, @Param("loginIp") String loginIp,
                         @Param("loginTime") LocalDateTime loginTime);
 

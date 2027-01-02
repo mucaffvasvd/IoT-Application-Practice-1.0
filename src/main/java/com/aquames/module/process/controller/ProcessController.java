@@ -4,6 +4,7 @@ import com.aquames.common.Constants;
 import com.aquames.common.PageResult;
 import com.aquames.common.Result;
 import com.aquames.framework.annotation.OperLog;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.framework.annotation.RequiresPerm;
 import com.aquames.module.process.dto.ProcessQueryDTO;
 import com.aquames.module.process.dto.ProcessSaveDTO;
@@ -53,6 +54,10 @@ public class ProcessController {
     }
 
     @GetMapping("/api/process/process/options")
+    @RequiresAnyPerm({"prc:process:list", "prc:process:add", "prc:process:edit",
+            "prc:processStation:list", "prc:processStation:add", "prc:processStation:edit",
+            "prc:routeProcess:list", "prc:routeProcess:add", "prc:routeProcess:edit",
+            "prc:route:list", "prc:route:add", "prc:route:edit"})
     @ResponseBody
     public Result<List<PrcProcess>> processOptions(@RequestParam(value = "status", required = false) Integer status) {
         return Result.success(processService.options(status));

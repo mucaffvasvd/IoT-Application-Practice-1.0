@@ -50,4 +50,9 @@
     <select id="countByPlanId" resultType="int">
         SELECT COUNT(*) FROM eqm_maintenance_record WHERE plan_id = #{planId}
     </select>
+
+    <select id="countByPlanAndDate" resultType="int">
+        SELECT COUNT(*) FROM eqm_maintenance_record
+        WHERE plan_id = #{planId} AND done_date = #{doneDate}
+    </select>
 </mapper>

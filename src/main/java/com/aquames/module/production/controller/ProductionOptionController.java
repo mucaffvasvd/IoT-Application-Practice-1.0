@@ -1,7 +1,9 @@
 package com.aquames.module.production.controller;
 
 import com.aquames.common.Constants;
+import com.aquames.common.OptionSanitizer;
 import com.aquames.common.Result;
+import com.aquames.framework.annotation.RequiresAnyPerm;
 import com.aquames.module.base.entity.BasEmployee;
 import com.aquames.module.base.entity.BasOrganization;
 import com.aquames.module.base.mapper.EmployeeMapper;
@@ -24,7 +26,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 生产管理公共下拉选项接口（登录即可访问，供派工/上岗/报工页面选择工单、工序、工位与员工）。
+ * 生产管理跨模块下拉选项接口（派工/上岗/报工/质量/追溯页面共用）。
+ * 按调用方业务权限（@RequiresAnyPerm）放行，不再仅凭登录态暴露工单、工序、工位与员工数据；
+ * 员工、工位仅返回下拉关联所需字段。
  */
 @RestController
 public class ProductionOptionController {
@@ -46,12 +50,18 @@ public class ProductionOptionController {
     }
 
     @GetMapping("/api/production/options/workOrders")
+    @RequiresAnyPerm({"prod:dispatch:list", "prod:dispatch:add", "prod:dispatch:edit",
+            "prod:report:list", "prod:report:add", "qms:yield:query", "stat:trace:query"})
     @ResponseBody
     public Result<List<WorkOrderVO>> workOrders(@RequestParam(value = "activeOnly", required = false) Boolean activeOnly) {
         return Result.success(workOrderMapper.selectOptions(activeOnly != null && activeOnly));
     }
 
     @GetMapping("/api/production/options/woProcesses")
+    @RequiresAnyPerm({"prod:dispatch:list", "prod:dispatch:add", "prod:dispatch:edit",
+            "prod:report:list", "prod:report:add",
+            "qms:defect:list", "qms:defect:add", "qms:defect:handle",
+            "qms:abnormal:list", "qms:abnormal:add", "qms:abnormal:handle"})
     @ResponseBody
     public Result<List<WorkOrderProcessVO>> woProcesses(@RequestParam("woId") Long woId,
                                                         @RequestParam(value = "activeOnly", required = false) Boolean activeOnly) {
@@ -69,6 +79,8 @@ public class ProductionOptionController {
     }
 
     @GetMapping("/api/production/options/stations")
+    @RequiresAnyPerm({"prod:dispatch:list", "prod:dispatch:add", "prod:dispatch:edit",
+            "prod:report:list", "prod:report:add"})
     @ResponseBody
     public Result<List<BasOrganization>> stations(@RequestParam("processId") Long processId) {
         ProcessStationQueryDTO query = new ProcessStationQueryDTO();
@@ -85,6 +97,7 @@ public class ProductionOptionController {
                 if (org.getOrgType() != null && org.getOrgType() == Constants.ORG_TYPE_WORKSTATION
                         && org.getStatus() != null && org.getStatus() == 0
                         && org.getParentId() != null && stationIds.contains(org.getParentId())) {
+                    OptionSanitizer.organization(org);
                     result.add(org);
                 }
             }
@@ -93,8 +106,14 @@ public class ProductionOptionController {
     }
 
     @GetMapping("/api/production/options/employees")
+    @RequiresAnyPerm({"prod:dispatch:list", "prod:dispatch:add", "prod:dispatch:edit",
+            "prod:report:list", "prod:report:add"})
     @ResponseBody
     public Result<List<BasEmployee>> employees(@RequestParam("stationId") Long stationId) {
-        return Result.success(employeeMapper.selectByStationId(stationId));
+        List<BasEmployee> list = employeeMapper.selectByStationId(stationId);
+        for (BasEmployee employee : list) {
+            OptionSanitizer.employee(employee);
+        }
+        return Result.success(list);
     }
 }

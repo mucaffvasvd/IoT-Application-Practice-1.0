@@ -21,7 +21,7 @@
                     </div>
                     <div class="text-end small opacity-75 d-none d-md-block">
                         <div>账号：<span th:text="${loginUser.userName}">admin</span></div>
-                        <div class="mt-1">公共平台 · RBAC 权限已生效</div>
+                        <div class="mt-1">生产执行管理系统 · RBAC 权限已生效</div>
                     </div>
                 </div>
             </div>
@@ -102,8 +102,9 @@
                     <div class="fw-semibold mb-2"><i class="bi bi-compass me-1 text-primary"></i>使用说明</div>
                     <ul class="mb-0 small text-muted" style="line-height: 1.9;">
                         <li>左侧菜单根据当前账号的角色权限动态加载，点击菜单进入对应业务页面。</li>
-                        <li>W07 已完成公共平台：登录认证、RBAC 用户/角色/菜单权限、数据字典与操作日志。</li>
-                        <li>基础资料、工艺、生产、质量、设备、采集与统计模块将按 W08～W14 迭代逐步开放。</li>
+                        <li>当前版本已完成公共平台（登录认证、RBAC 权限、数据字典、操作日志）、基础资料/BOM/库存、工艺管理、生产管理、质量管理、设备管理（含备件目录与故障诊断辅助）、数据采集、统计分析与追溯等全部模块。</li>
+                        <li>系统已通过 W07～W16 功能回归、跨模块端到端联调及深度异常测试，覆盖核心业务闭环、权限边界、并发控制、状态机、异常响应与页面安全。</li>
+                        <li>已知限制：本系统定位为课程实践项目，登录失败锁定在单机进程内生效，部署到公网前建议启用 HTTPS、反向代理统一认证与集中式会话存储。</li>
                     </ul>
                 </div>
             </div>

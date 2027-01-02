@@ -6,6 +6,7 @@ import com.aquames.module.equipment.vo.MaintenanceRecordVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -19,4 +20,6 @@ public interface MaintenanceRecordMapper {
     int insert(MaintenanceRecord record);
 
     int countByPlanId(@Param("planId") Long planId);
+
+    int countByPlanAndDate(@Param("planId") Long planId, @Param("doneDate") LocalDate doneDate);
 }

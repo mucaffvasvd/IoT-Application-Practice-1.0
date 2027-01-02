@@ -171,8 +171,13 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             } else if (!nextDate.equals(expected)) {
                 throw new BusinessException("下次保养日期必须等于上次保养日期加保养周期（" + expected + "）");
             }
-        } else if (nextDate == null) {
-            nextDate = today.plusDays(cycleDays);
+        } else {
+            LocalDate expected = today.plusDays(cycleDays);
+            if (nextDate == null) {
+                nextDate = expected;
+            } else if (!nextDate.equals(expected)) {
+                throw new BusinessException("未填写上次保养日期时，下次保养日期必须为今天加保养周期（" + expected + "）");
+            }
         }
 
         Integer reqStatus = dto.getStatus();
@@ -284,6 +289,16 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             throw new BusinessException("备注不能超过 500 个字符");
         }
 
+        if (recordMapper.countByPlanAndDate(plan.getPlanId(), doneDate) > 0) {
+            throw new BusinessException(409, "该保养计划在 " + doneDate + " 已有保养记录，不能重复执行");
+        }
+        // 补录规则：保养日期早于当前计划周期起点时，仅补录历史记录，不回写当前计划排程，避免覆盖未到期计划
+        LocalDate cycleStart = plan.getLastDate();
+        if (cycleStart == null && plan.getNextDate() != null && plan.getCycleDays() != null) {
+            cycleStart = plan.getNextDate().minusDays(plan.getCycleDays());
+        }
+        boolean backfill = cycleStart != null && doneDate.isBefore(cycleStart);
+
         LocalDateTime now = nowSeconds();
         String operator = SecurityUtils.getCurrentUsername();
         MaintenanceRecord record = new MaintenanceRecord();
@@ -300,9 +315,11 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         record.setUpdateTime(now);
         recordMapper.insert(record);
 
-        LocalDate nextDate = doneDate.plusDays(plan.getCycleDays());
-        int status = nextDate.isAfter(today) ? Constants.PLAN_STATUS_ENABLED : Constants.PLAN_STATUS_DUE;
-        planMapper.updateAfterExecute(plan.getPlanId(), doneDate, nextDate, status, operator, now);
+        if (!backfill) {
+            LocalDate nextDate = doneDate.plusDays(plan.getCycleDays());
+            int status = nextDate.isAfter(today) ? Constants.PLAN_STATUS_ENABLED : Constants.PLAN_STATUS_DUE;
+            planMapper.updateAfterExecute(plan.getPlanId(), doneDate, nextDate, status, operator, now);
+        }
     }
 
     @Override

@@ -9,6 +9,11 @@ server:
     session:
       timeout: 30m
       tracking-modes: cookie
+      cookie:
+        name: JSESSIONID
+        http-only: true
+        same-site: lax
+        path: /
 
 spring:
   application:
